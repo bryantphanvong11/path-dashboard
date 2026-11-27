@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+const owner='11111111-1111-4111-8111-111111111111',friend='22222222-2222-4222-8222-222222222222',outsider='33333333-3333-4333-8333-333333333333';
+test('PostgreSQL policies isolate accounts and deny allowlist self-enrollment',async()=>{const db=new PGlite();try{
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create table auth.identities(user_id uuid, provider text, provider_id text); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
+await db.exec(readFileSync(new URL('../supabase/001_path.sql',import.meta.url),'utf8'));
+await db.query('insert into auth.users(id) values ($1),($2),($3)',[owner,friend,outsider]);await db.query("insert into auth.identities values ($1,'github','204090390'),($2,'github','888888'),($3,'github','999999')",[owner,friend,outsider]);await db.exec("insert into path_private.allowed_github_accounts values ('888888','friend')");
+const asUser=async id=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')};
+await asUser(owner);assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,true);
+await db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[owner,JSON.stringify({version:1,private:'owner data'})]);
+await asUser(friend);assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
+assert.equal((await db.query("update public.path_progress set document='{}' returning user_id")).rows.length,0);
+await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[owner,'{}']));
+await db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[friend,'{}']);
+await asUser(outsider);assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,false);assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
+await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[outsider,'{}']));
+await assert.rejects(()=>db.exec("insert into path_private.allowed_github_accounts values ('999999','self')"));
+await db.exec('reset role; set role anon');await assert.rejects(()=>db.query('select * from public.path_progress'));
+}finally{await db.close()}});

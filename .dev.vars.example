@@ -1,0 +1,4 @@
+# These two values are intentionally public application configuration.
+SUPABASE_URL="https://YOUR_PROJECT.supabase.co"
+SUPABASE_PUBLISHABLE_KEY="YOUR_PUBLISHABLE_KEY"
+# Never use a service_role key or secret API key in this project.
