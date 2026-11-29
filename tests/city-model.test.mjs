@@ -5,7 +5,7 @@ import {renderOverview} from '../public/overview.mjs';
 const now=new Date(2026,10,28,18);
 const state=()=>({username:'bryantphanvong11',goal:10,tasks:[],sessions:[],projects:[],reviews:{}});
 const build=(s,time=now)=>buildCityModel({state:s,gh:{status:'ready',events:[]},commitFeed:{status:'ready',total:0,items:[]},now:time});
-test('city grows from actual study seconds and completed priorities, then starts a new week fresh',()=>{
+test('city grows from actual study seconds, then starts a new week fresh',()=>{
  const s=state(),empty=build(s);s.sessions.push({id:'session',date:'2026-11-28',topic:'Java',seconds:3600,minutes:60});
  s.tasks.push({id:'task',date:'2026-11-28',title:'Learn Java',done:true});const active=build(s);
  assert.ok(active.buildings.find(b=>b.id==='study').height>empty.buildings.find(b=>b.id==='study').height);
@@ -30,4 +30,13 @@ test('city defaults to a full 3D canvas with equivalent keyboard controls and es
  assert.ok(renderOverview(args).includes('progress-city'));
  assert.ok(renderOverview({...args,cityMode:false}).includes('week-calendar'));
  assert.ok(!renderOverview(args).includes('id="study-timer"'));
+});
+
+test('daily towers are chronological, study-only, and separate from project activity',()=>{
+ const s=state();s.tasks=[{id:'priority',date:'2026-11-28',title:'Finish assignment',done:true}];
+ const empty=build(s),days=empty.buildings.filter(b=>b.kind==='day');assert.equal(days.length,7);
+ assert.deepEqual(days.map(b=>b.date),['2026-11-23','2026-11-24','2026-11-25','2026-11-26','2026-11-27','2026-11-28','2026-11-29']);
+ assert.ok(days.every((b,i)=>i===0||b.x>days[i-1].x));assert.equal(days[5].height,1);
+ const github=empty.buildings.find(b=>b.kind==='github');assert.equal(github.land,'github');assert.ok(github.z< -40);
+ assert.ok(empty.buildings.find(b=>b.kind==='agenda'));assert.ok(empty.buildings.find(b=>b.kind==='goals'));
 });

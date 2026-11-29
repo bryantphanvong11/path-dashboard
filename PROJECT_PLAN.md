@@ -31,13 +31,15 @@ Suggested opening message:
   serving byte-identical checked source assets and locally built auth.js/city.js bundles.
 - The publishing actor, deployment time, and Cloudflare version ID remain unknown.
   This assistant did not deploy; Wrangler here is unauthenticated.
-- Next action: verify authenticated sign-in, timer/sync behavior, and Mac/iPhone rendering.
+- New update: glass appearance, detailed study campus, and optional Google connections implemented on `liquid-glass-world`.
+- This update is under review; it is not merged or deployed. Production still has the previous design.
+- Next action: review the update, complete real-device and Google OAuth checks, then merge/deploy when authorized.
 - Documentation commits after the feature merge do not change application behavior.
 
 ## Goal and working preferences
 
 Build a motivating personal dashboard for daily/weekly SWE study, projects, and GitHub activity.
-It should work across devices, use a dark violet/cyan palette, and remain as free as practical.
+It should work across devices, use a minimal Apple-inspired glass appearance, and remain as free as practical.
 A workers.dev address is acceptable; a custom domain is unnecessary.
 Bryant wants to understand the components and use local agents to maintain the code.
 Keep explanations clear and make focused changes.
@@ -155,9 +157,62 @@ Friends get separate private workspaces rather than a shared project board.
 - [ ] Check the city on the Mac's GPU/Retina display and on iPhone.
 - [ ] Verify actual public repositories, README loading/source links, suggestions, and paging.
 - [x] Record live asset verification results here; deployment date/version remain unknown.
-- [ ] Choose the next improvement with Bryant after the rollout is verified.
+- [x] Choose the next improvement: Liquid Glass styling, chronological study campus, realistic scenery.
+- [ ] Review the `liquid-glass-world` update before merging/deploying.
+- [ ] Configure a Google OAuth Web client and test Calendar/Gmail with an authorized test user.
 
-No new UI feature is currently promised beyond the implemented and merged scope.
+The glass/campus update below is implemented for review; real Google connection setup remains outstanding.
+
+## Glass/campus update — November 28, 2026
+
+Scope agreed with Bryant:
+- Minimal Liquid Glass-inspired design on every page, with system/light/dark appearance.
+- Existing weekly towers ordered Monday–Sunday left to right; no new date-range controls.
+- Main island for study time, goals, planned assignments/priorities, and upcoming calendar work.
+- Separate GitHub activity island and individual project islands.
+- More land and recognizable architecture, bridges, roads, cars, trees, benches, and pedestrians.
+- Optional Gmail messenger that zooms toward a person and opens a mail preview when selected.
+
+Implementation:
+- Replaced legacy CSS palettes with shared glass/neutral tokens, system typography, subtle
+  borders, blur, and responsive layouts. Appearance is device-local and independent of progress.
+- Added reduced motion, reduced transparency, increased contrast, and no-blur fallbacks.
+- Daily towers use study seconds only; completed priorities remain displayed without inflating time.
+- Added goal pavilion, upcoming-work hall, reflection garden, pedestrian promenade, bridge
+  railings, façades/windows/entrances, rooftop equipment, planting, benches and decorative traffic.
+- Motion is opt-in, never auto-orbits the camera, pauses offscreen/hidden, and honors reduced motion.
+- Repeated geometry is instanced on GPUs. Density is capped at 2x to keep detailed scenes bounded.
+- Added responsive camera framing, label collision handling, Study campus and View all islands controls.
+- Kept six-project paging and existing public README/source/status behavior.
+- Added Connections page and optional browser Google OAuth. Worker public configuration accepts
+  only a validated GOOGLE_CLIENT_ID; existing Supabase settings and Worker identity are preserved.
+- Calendar: primary calendar, next 30 days, up to 50 expanded events; visible-page refresh every five minutes.
+- Gmail: up to five unread inbox previews; visible-page refresh every two minutes; messenger opens
+  a snippet after user selection. Full content opens in Gmail. No sending or message modification.
+- Tokens and private service data stay in tab memory. Expiry/disconnect/sign-out clear the connection;
+  reload requires reconnecting. Nothing is added to progress state, SQL, local storage, or backups.
+
+Validation:
+- 46 tests pass, including new chronological/study-only tower checks, optional config, Google
+  request limits, denied scopes, expiry, disconnect races, deduplicated notices, and HTML escaping.
+- Existing timer, offline sync, account isolation, and actual Postgres/RLS tests pass.
+- CSS formatting, production build, and diff whitespace check pass.
+- Browser QA used a separate scratch-only fixture with synthetic progress, mock Google consent/API
+  responses, and a sample-data label. No real email/calendar content was retrieved or committed.
+- Checked light/dark layouts, study timer start/navigation/stop, project cards, reflection page,
+  calendar display, messenger camera flight and mail dialog. Tested 390px iframe layout; no page-wide
+  horizontal overflow. Repaired narrow-view framing and the SVG water painter-order issue.
+- Cloud browser has WebGL disabled, so browser scene QA exercised SVG only. The GPU batching,
+  physical materials, and actual Mac Retina/iPhone rendering still need real-device validation.
+- Live Google OAuth is unverified. GOOGLE_CLIENT_ID, enabled APIs, consent screen, and test users
+  must be configured by the owner. The dashboard works normally without these integrations.
+- This update has no database migration, dependency changes, or production-data changes.
+
+State: implemented and validated locally on `liquid-glass-world`; prepared for a draft PR.
+Not merged, not deployed, and not live-verified. Production remains at the earlier asset checkpoint.
+
+Next: review the draft, test the GPU scene on Mac/iPhone, configure/test optional Google access,
+and merge/deploy the approved update using the existing Worker.
 
 ## Safe update and deployment workflow
 
@@ -197,6 +252,8 @@ Ordinary UI changes do not require rerunning database setup SQL.
 | public/index.html | Application shell and navigation |
 | public/style.css | Theme, responsive layouts, city map, and overlay styling |
 | public/app.js | Routing, timer UI, sync queue, public GitHub loading, city lifecycle |
+| public/appearance.mjs | System/light/dark appearance and device-local preference |
+| public/connections.mjs | Optional browser Google OAuth, calendar/mail reads, and connection UI |
 | public/study-timer.mjs | Timer lifecycle, elapsed time, midnight splitting |
 | public/weekly-overview.mjs | Week boundaries, totals, and motivational prompts |
 | public/overview.mjs | Weekly Summary view and city view entry |
