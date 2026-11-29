@@ -294,7 +294,9 @@ Validation:
 - Browser WebGL is disabled: GPU texture/shadow settings are implemented but not visually verified.
   Actual Safari/Mac/iPhone GPU rendering and Google OAuth remain outstanding checks.
 
-State: locally implemented and validated on `liquid-glass-world`, ready to update draft PR #3.
+State: implemented, committed and pushed to `liquid-glass-world` / draft PR #3.
+Application commit: fe9f08c7bd1b6a9a48c4e9f0169fc2c5954aac3a.
+GitHub Actions run 46237423660 is in_progress. Local checks passed.
 Not merged or deployed. No SQL, auth, dependency, or private progress/service-data changes.
 
 ## Safe update and deployment workflow
