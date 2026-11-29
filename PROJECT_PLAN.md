@@ -21,7 +21,8 @@ Suggested opening message:
 - Repository: https://github.com/bryantphanvong11/path-dashboard (private).
 - Production address: https://path-dashboard.bryantphanvong.workers.dev/
 - Cloudflare Worker name: path-dashboard.
-- Feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
+- Current draft PR: https://github.com/bryantphanvong11/path-dashboard/pull/3 (`liquid-glass-world`).
+- Previous feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
 - PR #2 is merged into main. Squash commit: 027d18679d27a566991fad13d20627fd5e8edaea.
 - Latest feature head before merging: a09ef450127c97cb40c03516e015baac506636e8.
 - Feature checks passed: 38 tests, CSS formatting, and production build.
@@ -208,7 +209,9 @@ Validation:
   must be configured by the owner. The dashboard works normally without these integrations.
 - This update has no database migration, dependency changes, or production-data changes.
 
-State: implemented and validated locally on `liquid-glass-world`; prepared for a draft PR.
+State: committed and pushed to `liquid-glass-world`; draft PR #3 is open:
+https://github.com/bryantphanvong11/path-dashboard/pull/3
+Application commit: d621d1139f3f3dd1ea586d5955ecd086cf3c3672. Local checks passed; CI status is recorded separately when known.
 Not merged, not deployed, and not live-verified. Production remains at the earlier asset checkpoint.
 
 Next: review the draft, test the GPU scene on Mac/iPhone, configure/test optional Google access,
