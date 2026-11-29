@@ -7,7 +7,7 @@ export function validState(s) {
   if (!collections.every(k=>Array.isArray(s[k]) && s[k].length<=5000)) return false;
   for(const k of collections){const ids=new Set();for(const x of s[k]) {if(!x || !safeKey(x.id) || ids.has(x.id))return false;ids.add(x.id);
     if(k==='tasks' && !(text(x.title,500)&&text(x.category,100)&&date(x.date)&&typeof x.done==='boolean'))return false;
-    if(k==='sessions' && !(text(x.topic,500)&&date(x.date)&&Number.isFinite(x.minutes)&&x.minutes>=1&&x.minutes<=1440))return false;
+    if(k==='sessions' && !(text(x.topic,500)&&date(x.date)&&Number.isFinite(x.minutes)&&x.minutes>0&&x.minutes<=1440&&(x.seconds===undefined?(x.minutes>=1):(Number.isInteger(x.seconds)&&x.seconds>=1&&x.seconds<=86400&&Math.abs(x.minutes*60-x.seconds)<0.000001))))return false;
     if(k==='projects' && !(text(x.title,500)&&text(x.description)&&text(x.next)&&text(x.tags,500)&&['Ideas','Building','Shipped'].includes(x.status)))return false;
   }}
   if(!s.reviews || typeof s.reviews!=='object' || Array.isArray(s.reviews) || Object.keys(s.reviews).length>1000)return false;
