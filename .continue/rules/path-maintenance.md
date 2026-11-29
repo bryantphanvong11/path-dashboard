@@ -37,3 +37,10 @@ Supabase handles GitHub sign-in and private progress storage.
 - npm run deploy builds and publishes; it does not run tests.
 - Run relevant checks before proposing publication.
 - Do not deploy, push, or change production data unless I ask.
+
+# Planning and continuity
+- Read PROJECT_PLAN.md before project work and verify its current checkpoint against the files.
+- After meaningful changes, update PROJECT_PLAN.md with what changed, why, checks actually run,
+  outstanding work, and whether the result is local, committed, merged, deployed, or live-verified.
+- Do not mark deployment complete from a successful build or merge alone.
+- Keep this handoff concise, current, and free of credentials or private progress data.
