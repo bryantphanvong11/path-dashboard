@@ -1,3 +1,4 @@
+import {buildCityModel,renderCityOverview} from './city-model.mjs';
 import {summarizeWeek,dailyPrompt,localDay} from './weekly-overview.mjs';
 import {formatDuration,sessionSeconds} from './study-timer.mjs';
 
@@ -8,7 +9,8 @@ const eventLabel=event=>({PushEvent:'Pushed code',PullRequestEvent:'Pull request
 const repoURL=name=>'https://github.com/'+String(name||'').split('/').map(encodeURIComponent).join('/');
 const commitURL=item=>/^https:\/\/github\.com\//.test(item.html_url||'')?item.html_url:repoURL(item.repository?.full_name);
 
-export function renderOverview({state,gh,commitFeed,selectedDay,name='Builder',now=new Date()}) {
+export function renderOverview({state,gh,commitFeed,selectedDay,name='Builder',now=new Date(),cityMode=true,citySelection='study',cityAnimate=false}) {
+  if(cityMode)return renderCityOverview(buildCityModel({state,gh,commitFeed,now}),citySelection,cityAnimate);
   const week=summarizeWeek(state,gh.status==='ready'?gh.events:[],commitFeed.status==='ready'?commitFeed.items:[],now);
   const selected=week.days.find(d=>d.key===selectedDay)||week.days.find(d=>d.today)||week.days[0];
   const sunday=week.days[6].date;
@@ -16,7 +18,7 @@ export function renderOverview({state,gh,commitFeed,selectedDay,name='Builder',n
   const projects=state.projects.filter(p=>p.status==='Building');
   const reflection=state.reviews[localDay(week.start)];
   const commits=week.commits.slice(0,4),events=week.events.slice(0,4);
-  return `<div class="weekly-overview">
+  return `<div class="city-summary-switch"><button class="secondary" id="city-explore">Explore 3D city</button></div><div class="weekly-overview">
     <div class="week-heading"><div><div class="eyebrow">YOUR WEEK, AT A GLANCE</div><h1>Keep going, <em>${esc(name.split(' ')[0])}.</em></h1><p class="sub">${esc(dateLabel(week.start))} – ${esc(dateLabel(sunday))} · A little perspective on the work you're putting in.</p></div><a class="secondary" href="#plan">Open study plan</a></div>
     <div class="week-hero-grid"><section class="week-momentum"><div class="eyebrow">TIME INVESTED THIS WEEK</div><div class="week-duration">${formatDuration(week.seconds)}</div><p>${percent}% of your ${state.goal}-hour goal · ${week.studyDays} study ${week.studyDays===1?'day':'days'}</p><progress max="${goalSeconds}" value="${Math.min(goalSeconds,week.seconds)}" aria-label="Weekly study goal">${percent}%</progress><div class="week-summary-line"><span><b>${week.done}/${week.tasks.length}</b> scheduled priorities complete</span><span><b>${projects.length}</b> projects in progress</span></div></section>
     <section class="week-quote"><div class="eyebrow">A THOUGHT FOR TODAY</div><blockquote>“${esc(dailyPrompt(now))}”</blockquote><p>One focused step is enough to move forward.</p></section></div>
