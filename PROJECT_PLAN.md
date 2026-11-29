@@ -20,24 +20,22 @@ Suggested opening message:
 
 - Repository: https://github.com/bryantphanvong11/path-dashboard (private).
 - Production address: https://path-dashboard.bryantphanvong.workers.dev/
-- Cloudflare Worker name: path-dashboard.
-- Current draft PR: https://github.com/bryantphanvong11/path-dashboard/pull/3 (`liquid-glass-world`).
-- Previous feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
-- PR #2 is merged into main. Squash commit: 027d18679d27a566991fad13d20627fd5e8edaea.
-- Latest feature head before merging: a09ef450127c97cb40c03516e015baac506636e8.
-- Feature checks passed: 38 tests, CSS formatting, and production build.
-- The original production dashboard worked; Bryant confirmed sign-in, sync, and earlier updates.
-- **Live asset rollout confirmed November 28, 2026 (America/Los_Angeles).**
-- A fresh check of main at 2e122cf11ace3ec8e809e0eb4504617f847af187 found production
-  serving byte-identical checked source assets and locally built auth.js/city.js bundles.
-- The publishing actor, deployment time, and Cloudflare version ID remain unknown.
-  This assistant did not deploy; Wrangler here is unauthenticated.
-- New update: glass appearance, detailed study campus, and optional Google connections implemented on `liquid-glass-world`.
-- This update is under review; it is not merged or deployed. Production still has the previous design.
-- Latest direction: the interactive map and gesture-based tour are replaced by a native page-scroll 3D journey.
-- Keep the detailed towers; order is weekly study, daily study, GitHub, active projects, ideas, shipped projects, assignments, goals.
-- Next action: pull the updated branch for review, then complete real-device/Google OAuth checks before rollout.
-- Documentation commits after the feature merge do not change application behavior.
+- Existing Cloudflare Worker name: path-dashboard.
+- Bryant authorized deployment on November 28, 2026 (America/Los_Angeles).
+- PR #3 is merged: https://github.com/bryantphanvong11/path-dashboard/pull/3
+- Squash merge commit: 0396f872b358c980d62b486ceb8b5c36d7e6f424.
+- Approved feature head: 6ebabe4b6ed71cc54c0a532696c27924b698c620.
+- Latest application CI run 46237523753 succeeded at 43d9ec0aeaacfdcc817cafd3b6c8c5cd4a64115e:
+  52 tests, CSS formatting and production build. Later feature-head changes were documentation only.
+- Glass theme and native page-scroll journey are merged into main, but this assistant has NOT deployed them.
+- Wrangler 4.168.0 whoami explicitly reported unauthenticated in this workspace.
+  No existing-account Cloudflare deployment connector is available; do not use a temporary Worker.
+- Next action: from a clean checkout on Bryant's Mac, pull main and run npm ci and npm run deploy.
+  Use npx wrangler login on that Mac if necessary. Then record deployment version and compare live assets.
+- Existing production was previously verified against the older city/timer version. The new redesign
+  has no live verification yet. Earlier sections below record historical checkpoints.
+- Real Mac/iPhone GPU rendering and optional Google OAuth remain unverified.
+- No SQL or private progress/auth changes are required for this rollout.
 
 ## Goal and working preferences
 
@@ -161,7 +159,8 @@ Friends get separate private workspaces rather than a shared project board.
 - [ ] Verify actual public repositories, README loading/source links, suggestions, and paging.
 - [x] Record live asset verification results here; deployment date/version remain unknown.
 - [x] Choose the next improvement: Liquid Glass styling, chronological study campus, realistic scenery.
-- [ ] Review the `liquid-glass-world` update before merging/deploying.
+- [x] Review and merge the `liquid-glass-world` update (PR #3).
+- [ ] Deploy merged main from Bryant's Cloudflare-authenticated Mac and verify live assets.
 - [ ] Configure a Google OAuth Web client and test Calendar/Gmail with an authorized test user.
 
 The glass/campus update below is implemented for review; real Google connection setup remains outstanding.
@@ -300,7 +299,8 @@ Application commits: fe9f08c7bd1b6a9a48c4e9f0169fc2c5954aac3a (journey) and
 43d9ec0aeaacfdcc817cafd3b6c8c5cd4a64115e (static shadow caching / higher camera frame budget).
 The main journey checks passed in run 46237423660.
 Latest run 46237523753 is success; 52 local tests, CSS and build checks passed.
-Not merged or deployed. No SQL, auth, dependency, or private progress/service-data changes.
+Merged after Bryant authorized rollout; deployment blocked by missing Cloudflare authentication here.
+See Current checkpoint for merge evidence and the next action. No SQL, auth, dependency, or private progress/service-data changes.
 
 ## Safe update and deployment workflow
 
@@ -313,7 +313,7 @@ git status
 If there are unexpected or uncommitted changes, preserve and inspect them before switching.
 Do not use a hard reset or discard work to make these commands succeed.
 
-Production assets currently match main. For a future deployment, once the worktree is safe:
+Production was last verified against the older design; main now includes the undeployed redesign. Once the worktree is safe:
 
 ```sh
 git switch main
