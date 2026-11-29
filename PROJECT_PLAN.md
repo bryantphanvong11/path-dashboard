@@ -1,0 +1,212 @@
+# Path Dashboard — project plan and handoff
+
+Last updated: November 28, 2026 (America/Los_Angeles).
+Owner: Bryant Phanvong · GitHub: bryantphanvong11.
+
+## Start here in a new chat
+
+Read this document, AGENTS.md, and the relevant source files before continuing.
+This is the project's living plan, not a guarantee that the deployed site matches main.
+Check the current branch, local changes, GitHub checks, and deployment evidence.
+Update this document after meaningful work; keep unresolved tasks visible.
+
+Suggested opening message:
+
+> Continue my Path dashboard project at https://github.com/bryantphanvong11/path-dashboard.
+> Read PROJECT_PLAN.md and AGENTS.md first. Verify the current repository and deployment
+> state, then help me with the next unfinished task. Explain changes so I can learn.
+
+## Current checkpoint
+
+- Repository: https://github.com/bryantphanvong11/path-dashboard (private).
+- Production address: https://path-dashboard.bryantphanvong.workers.dev/
+- Cloudflare Worker name: path-dashboard.
+- Feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
+- PR #2 is merged into main. Squash commit: 027d18679d27a566991fad13d20627fd5e8edaea.
+- Latest feature head before merging: a09ef450127c97cb40c03516e015baac506636e8.
+- Feature checks passed: 38 tests, CSS formatting, and production build.
+- The original production dashboard worked; Bryant confirmed sign-in, sync, and earlier updates.
+- **Deployment of the new city/timer changes has NOT been confirmed.**
+- Bryant authorized deployment. This assistant workspace's Wrangler was not authenticated,
+  so it merged the PR but could not publish to Bryant's Cloudflare account.
+- Next action: deploy from Bryant's already configured Mac, then verify the live website.
+- Documentation commits after the feature merge do not change application behavior.
+
+## Goal and working preferences
+
+Build a motivating personal dashboard for daily/weekly SWE study, projects, and GitHub activity.
+It should work across devices, use a dark violet/cyan palette, and remain as free as practical.
+A workers.dev address is acceptable; a custom domain is unnecessary.
+Bryant wants to understand the components and use local agents to maintain the code.
+Keep explanations clear and make focused changes.
+
+## Architecture and why
+
+| Component | Purpose |
+| --- | --- |
+| Browser HTML/CSS/JavaScript | Dashboard, study timer, weekly summary, and city interactions |
+| Three.js 0.187.0 | Locally bundled 3D renderer and camera controls, with MIT license included |
+| Cloudflare Worker | Serves built assets and authenticated progress API at the existing URL |
+| Supabase | GitHub OAuth, private Postgres progress storage, RLS, and invitation checks |
+| GitHub | Source history, pull requests, public repository/activity/README data, and CI |
+| Ollama + Continue | Optional local coding assistance on Bryant's 24 GB MacBook |
+
+The website does not require an always-running local model, paid AI API, or external 3D assets.
+Supabase handles private progress; GitHub project insights currently use public endpoints only.
+Friends get separate private workspaces rather than a shared project board.
+
+## What we accomplished
+
+### Foundation, ownership, and deployment setup
+
+- Built the study, priorities, project lab, GitHub activity, and weekly reflection dashboard.
+- Added the dark theme and cross-device progress sync.
+- Set up Bryant's own Cloudflare and Supabase accounts, database SQL, RLS/allowlist,
+  GitHub OAuth provider, redirect URLs, and public client configuration.
+- Helped fix terminal navigation: a folder path needs cd before npm commands run inside it.
+- Initialized Git, saved the working baseline, and pushed the path-dashboard repository.
+- Established local build/preview followed by manual Cloudflare deployment.
+
+### Local agent maintenance workflow
+
+- Set up an Ollama coding model with the Continue VS Code extension.
+- Added .continue/rules/path-maintenance.md as an always-applied maintenance rule.
+- Practiced a small CSS change: project-card padding went from 21px to 26px, then 28px.
+- Formatted CSS with Prettier to make targeted local-agent edits easier.
+- Learned to inspect actual tool calls and Git diffs rather than trusting an agent's claim.
+- Used a feature branch, checks, a pull request, merge, and live verification.
+
+### Study timer and automated checks
+
+- Replaced new manual study-time entry with a Start/Stop timer displaying HH:MM:SS.
+- Timer controls appear **only on My study plan**.
+- Navigating within the dashboard or switching browser tabs keeps a running timer active.
+- Manual Stop, page exit, and sign-out end the timer; reopening never resumes it.
+- Local checkpoints are saved each second; cloud sync occurs periodically and when stopping.
+- Preserved legacy minute-based logs and added second-precision validation.
+- Sessions crossing local midnight split into the correct days.
+- Added GitHub Actions for tests, CSS formatting, and build on PRs and pushes to main.
+- CI does not deploy and does not need Cloudflare/Supabase secrets.
+
+### Weekly overview and 3D project archipelago
+
+- Reworked Overview into a weekly progress summary with motivation, a selectable calendar,
+  study topics, project next steps, GitHub commits/activity, and a reflection link.
+- Added a full 3D city with camera orbit/zoom, building picking, reset, and optional animation.
+- Daily blocks grow with study time and completed priorities; the learning tower reflects
+  weekly study effort; GitHub exchange and reflection garden represent those areas.
+- Added a Summary view toggle so the data remains easy to scan without the 3D scene.
+- Expanded the map across the full content area and moved details into a collapsible overlay.
+- Increased rendering to native device pixel density, capped at 3x.
+- Added separate project islands with colored edges, labeled beacons, and status geometry.
+- Added a project selector and paging: six project islands are rendered per page.
+- Project islands combine up to 100 loaded public GitHub repositories with unmatched project-lab ideas.
+- Normalized project names match repository records without automatically overwriting user data.
+- READMEs load on selection, cache for one hour, deduplicate concurrent reads, and can refresh.
+- Insights include repository metadata, documented capabilities, and suggested next steps
+  from unchecked README tasks or documentation gaps.
+- Distinguish manually set status, README-declared status, and inferred recent activity.
+- Suggestions use deterministic local parsing, not a paid AI service.
+- Bryant explicitly chose **public repositories only**. Do not broaden access without asking.
+
+## Current verification and limitations
+
+- 38 automated tests passed locally and in the latest feature PR's GitHub Actions run.
+- Production build and Prettier CSS check passed.
+- Browser QA used clearly labeled sample data to test the software renderer, orbit,
+  building selection, overlay placement/hide/restore, project jumps, README details, and paging.
+- The parser was additionally checked against Bryant's public web-content-audit-crawler README.
+- The cloud browser disables WebGL. **GPU/high-DPI rendering still needs a real-device check.**
+- README features are documented claims, not verified implementation or a code audit.
+- Inferred recent activity does not prove project completion or a successful deployment.
+- GitHub public data can be delayed, incomplete, or rate-limited and excludes private work.
+- Weekly study buildings reset from each new week's logs; saved history is retained.
+  Project islands show current status, not preserved historical weekly snapshots.
+- Abrupt browser termination can prevent a final event/request. The last local checkpoint
+  remains queued on that device until a future visit; it never counts closed time.
+- Timers on separate devices are independent. Web Locks prevents duplicate tabs where supported.
+- Unsynced device data is not automatically present on another device.
+- All behavior above is implemented in main; production rollout remains unverified.
+
+## Next steps
+
+- [ ] Deploy merged main from Bryant's Mac.
+- [ ] Confirm the deploy output names path-dashboard and prints the existing workers.dev URL.
+- [ ] Verify live GitHub sign-in and the Synced across devices indicator.
+- [ ] Verify the live timer on My study plan, manual stopping, close/reopen, and cross-device totals.
+- [ ] Check the city on the Mac's GPU/Retina display and on iPhone.
+- [ ] Verify actual public repositories, README loading/source links, suggestions, and paging.
+- [ ] Record deployment date/version and verification results here.
+- [ ] Choose the next improvement with Bryant after the rollout is verified.
+
+No new UI feature is currently promised beyond the implemented and merged scope.
+
+## Safe update and deployment workflow
+
+From the Path-Standalone project folder on Bryant's Mac, first inspect local changes:
+
+```sh
+git status
+```
+
+If there are unexpected or uncommitted changes, preserve and inspect them before switching.
+Do not use a hard reset or discard work to make these commands succeed.
+
+For the pending deployment, once the worktree is safe:
+
+```sh
+git switch main
+git pull --ff-only
+npm ci
+npm test
+npm run build
+npm run deploy
+```
+
+If Cloudflare authentication is needed, use npx wrangler login on Bryant's Mac,
+then retry deployment. Do not paste credentials into chat or store tokens in this document.
+The same Cloudflare account and Worker name preserve the existing URL.
+
+For future features: branch from updated main, make focused edits, preview with npm run dev,
+run relevant checks, review the diff, commit/push, and use a pull request. Merge and deploy
+when authorized. Update this plan with the actual result, not just the intended result.
+Ordinary UI changes do not require rerunning database setup SQL.
+
+## Source map
+
+| File | Responsibility |
+| --- | --- |
+| public/index.html | Application shell and navigation |
+| public/style.css | Theme, responsive layouts, city map, and overlay styling |
+| public/app.js | Routing, timer UI, sync queue, public GitHub loading, city lifecycle |
+| public/study-timer.mjs | Timer lifecycle, elapsed time, midnight splitting |
+| public/weekly-overview.mjs | Week boundaries, totals, and motivational prompts |
+| public/overview.mjs | Weekly Summary view and city view entry |
+| public/city-model.mjs | Data-to-building/island mapping and map UI markup |
+| public/github-projects.mjs | Public repository matching, README fetch/cache/parser, suggestions |
+| public/project-inspector.mjs | Project island information, sources, and status labels |
+| src/city.js | WebGL/SVG scene, camera, picking, beacons, labels, resource cleanup |
+| src/auth.js | Supabase sign-in, session handling, and sign-out |
+| worker/index.mjs | Authenticated progress API and Supabase adapter |
+| worker/progress.mjs | Shared state validation and field-level operation merging |
+| scripts/build.mjs | Copies public assets and bundles auth.js and city.js into dist |
+| supabase/001_path.sql | Original database schema, RLS, and invitation allowlist |
+| tests/ | Timer, model, README, sync, Worker, and actual Postgres/RLS tests |
+| .github/workflows/ci.yml | Automatic checks; no deployment |
+| wrangler.jsonc | Existing Worker identity and Supabase public configuration |
+| AGENTS.md | Instructions for future coding agents to maintain this handoff |
+| .continue/rules/path-maintenance.md | Continue's always-applied project rules |
+
+Edit source files, not generated dist files. Keep package-lock.json with dependency changes.
+Never commit credentials, private tokens, database passwords, or private progress backups.
+
+## Keep this document current
+
+For each meaningful change, revise the checkpoint and unfinished tasks, and record:
+1. What changed and why.
+2. Which files/components changed.
+3. What was actually checked and any limitations.
+4. Whether the work is local, committed, in a PR, merged, deployed, or live-verified.
+5. The next useful action and any blocker.
+
+Keep this an actionable handoff rather than an unbounded chat transcript.
