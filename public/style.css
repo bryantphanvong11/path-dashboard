@@ -1508,18 +1508,15 @@ textarea::placeholder {
   flex-shrink: 0;
 }
 .city-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
-  gap: 18px;
-  align-items: stretch;
+  display: block;
 }
 .city-viewport {
-  height: 600px;
+  height: clamp(680px, calc(100dvh - 205px), 1100px);
   position: relative;
   border: 1px solid #3e3c55;
   border-radius: 16px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 50%, #26314b, #111521);
+  background: #111521;
 }
 #city-canvas {
   display: block;
@@ -1534,7 +1531,7 @@ textarea::placeholder {
   position: absolute;
   top: 22px;
   left: 22px;
-  right: 22px;
+  right: 365px;
   display: flex;
   justify-content: space-between;
   gap: 18px;
@@ -1582,12 +1579,12 @@ textarea::placeholder {
   position: absolute;
   bottom: 16px;
   left: 18px;
-  right: 18px;
+  right: 365px;
   z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  align-items: center;
+  align-items: flex-start;
   pointer-events: none;
 }
 .city-scene-footer p {
@@ -1611,13 +1608,21 @@ textarea::placeholder {
   border-color: #44425c;
 }
 .city-inspector {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 320px;
+  max-height: calc(100% - 108px);
+  overflow-y: auto;
+  z-index: 3;
   min-width: 0;
-  padding: 24px 22px;
-  background: linear-gradient(150deg, #262334, #1a1d2b);
-  border: 1px solid #3d374f;
+  padding: 20px;
+  background: linear-gradient(150deg, #262334f2, #171e2bf0);
+  backdrop-filter: blur(16px);
+  border: 1px solid #554b67;
   border-radius: 14px;
-  display: flex;
-  flex-direction: column;
+  box-shadow: 0 12px 44px #080b1760;
+  display: block;
 }
 .city-inspector-top {
   display: flex;
@@ -1657,10 +1662,8 @@ textarea::placeholder {
 }
 .city-inspector ul {
   list-style: none;
-  margin: 6px 0 24px;
+  margin: 10px 0 20px;
   padding: 0;
-  max-height: 180px;
-  overflow: auto;
 }
 .city-inspector li {
   border-top: 1px solid #3d374c;
@@ -1782,23 +1785,6 @@ textarea::placeholder {
   font-size: 14px;
   line-height: 1.7;
 }
-@media (max-width: 1200px) {
-  .city-layout {
-    grid-template-columns: 1fr;
-  }
-  .city-inspector {
-    display: block;
-  }
-  .city-inspector-top {
-    margin-bottom: 12px;
-  }
-  .city-inspector ul {
-    max-height: none;
-  }
-  .city-inspector .primary {
-    display: inline-block;
-  }
-}
 @media (max-width: 720px) {
   .city-heading {
     align-items: start;
@@ -1809,7 +1795,7 @@ textarea::placeholder {
     max-width: none;
   }
   .city-viewport {
-    height: 510px;
+    height: 700px;
   }
   .city-hud {
     top: 14px;
@@ -1874,4 +1860,203 @@ textarea::placeholder {
 }
 .city-projected-labels [hidden] {
   display: none;
+}
+
+#app.city-map-page {
+  max-width: none;
+  padding: 24px 20px;
+}
+.city-inspector.is-collapsed {
+  display: none;
+}
+.city-inspector .icon-button {
+  font-size: 24px;
+  padding: 0 4px;
+}
+.city-inspector h3 {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.city-inspector h4 {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 20px 0 10px;
+  color: #ded3f2;
+}
+.city-inspector .city-source-note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #aaa8c1;
+}
+.island-title-row {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+}
+.island-title-row .city-key {
+  flex-shrink: 0;
+  margin-top: 12px;
+}
+.island-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.island-facts span {
+  font-size: 12px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  color: #c9d5e4;
+  background: #334155;
+}
+.island-topics {
+  font-size: 12px !important;
+  color: #b7abd0 !important;
+}
+.island-readme-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #464058;
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.island-readme-heading .text-button {
+  padding: 4px 0;
+}
+.island-suggestions small {
+  display: block;
+  font-size: 11px;
+  color: #a3a8c4;
+  margin-top: 6px;
+}
+.island-source-links {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0 22px;
+  font-size: 13px;
+}
+.island-source-links a {
+  color: #a8dbed;
+}
+.island-source-links span {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #aaa3bc;
+}
+.city-project-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.city-project-toolbar > label {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  color: #aeb3ce;
+}
+.city-project-toolbar select {
+  min-width: 240px;
+  max-width: 100%;
+  padding: 9px 32px 9px 10px;
+  font-size: 14px;
+}
+.city-island-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #b5afc8;
+}
+.city-island-pagination button {
+  font-size: 12px;
+  padding: 9px 12px;
+}
+.city-island-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.city-beacon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11px;
+  color: #a8aec4;
+  margin-left: auto;
+}
+.city-beacon-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  background: var(--beacon);
+  transform: rotate(45deg);
+}
+@media (max-width: 1000px) {
+  .city-hud {
+    right: 22px;
+  }
+  .city-world-badge {
+    display: none;
+  }
+  .city-inspector {
+    width: 290px;
+    top: 150px;
+    max-height: calc(100% - 245px);
+  }
+  .city-scene-footer {
+    right: 18px;
+  }
+}
+@media (max-width: 720px) {
+  #app.city-map-page {
+    padding: 20px 12px;
+  }
+  .city-inspector {
+    width: min(310px, calc(100% - 24px));
+    right: 12px;
+    top: auto;
+    bottom: 90px;
+    max-height: 265px;
+    padding: 16px;
+  }
+  .city-inspector-top {
+    margin-bottom: 12px;
+  }
+  .city-inspector h2 {
+    font-size: 20px;
+  }
+  .city-scene-footer {
+    left: 10px;
+    right: 10px;
+    align-items: center;
+  }
+  .city-scene-footer > div {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .city-scene-footer button {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .city-scene-footer p {
+    font-size: 10px;
+  }
+  .city-project-toolbar {
+    display: grid;
+  }
+  .city-project-toolbar select {
+    width: 100%;
+    min-width: 0;
+  }
+  .city-beacon-legend {
+    margin-left: 0;
+  }
 }
