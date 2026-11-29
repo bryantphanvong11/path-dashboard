@@ -1,5 +1,10 @@
 # Path — your independent SWE dashboard
 
+> **Planning and handoff:** Read [PROJECT_PLAN.md](PROJECT_PLAN.md) for the current
+> checkpoint, completed work, verification, deployment status, and next steps.
+> Keep it current when continuing this project in a new chat. Coding-agent guidance
+> is in [AGENTS.md](AGENTS.md).
+
 A dark personal dashboard for daily priorities, study logs, weekly reflections,
 GitHub activity, and project ideas. Deploy it to your own Cloudflare Workers
 account at a free `workers.dev` address. Supabase provides GitHub sign-in and
@@ -13,8 +18,8 @@ Free-plan project. Keep the database password in your password manager.
 Never paste passwords, OAuth client secrets, service-role keys, or access tokens
 into a chat or commit them to Git.
 
-The remaining steps are a one-time setup. This package is ready to configure;
-it has not been deployed into your accounts yet.
+The sections below describe one-time setup for a new instance. For the existing
+dashboard, read PROJECT_PLAN.md before repeating setup or deploying an update.
 
 ### 1. Install and deploy the website to Cloudflare
 
