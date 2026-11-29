@@ -18,3 +18,9 @@ test('initialization and subsequent reads use verified user scope',async()=>{con
 test('concurrent writes retry against latest database revision',async()=>{const x=setup();await x.handle(request({type:'initialize',state:seed()}),env);x.conflict();const r=await x.handle(request({type:'patch',ops:[{type:'add',collection:'sessions',id:'s1',value:{id:'s1',topic:'Study',date:'2026-11-25',minutes:30}}]}),env);assert.equal(r.status,200);const data=await r.json();assert.equal(data.state.goal,17);assert.equal(data.state.sessions.length,1);assert.equal(data.revision,3)});
 test('public configuration refuses private keys',()=>{assert.throws(()=>publicConfig({...env,SUPABASE_PUBLISHABLE_KEY:'sb_secret_never-expose'}));const secret='x.'+btoa(JSON.stringify({role:'service_role'}))+'.x';assert.throws(()=>publicConfig({...env,SUPABASE_PUBLISHABLE_KEY:secret}));assert.equal(publicConfig(env).supabaseKey,'sb_publishable_test')});
 test('invalid patches never reach database write',async()=>{const x=setup();await x.handle(request({type:'initialize',state:seed()}),env);const r=await x.handle(request({type:'patch',ops:[{type:'setting',key:'goal',value:-1}]}),env);assert.equal(r.status,400);assert.equal(x.row().document.goal,10)});
+
+test('Google configuration is optional and exposes only a validated public client ID',()=>{
+ assert.equal(publicConfig(env).googleClientId,undefined);
+ assert.equal(publicConfig({...env,GOOGLE_CLIENT_ID:'123-web.apps.googleusercontent.com'}).googleClientId,'123-web.apps.googleusercontent.com');
+ assert.equal(publicConfig({...env,GOOGLE_CLIENT_ID:'not-a-public-client-id'}).googleClientId,undefined);
+});

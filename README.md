@@ -204,3 +204,91 @@ wins. Local unsynced edits remain cached on their originating device.
 
 No ChatGPT Sites project ID, hosted database, ChatGPT identity header, or
 ChatGPT sign-in dependency is needed by the standalone application.
+
+
+## Glass appearance and campus map
+
+The interface follows system appearance by default. The header's System, Light, and Dark
+controls override it on this device. Forms, navigation, summaries, projects, reflections,
+authentication, and map overlays share the same glass surfaces. Reduced transparency,
+reduced motion, high contrast, and browsers without backdrop blur have readable fallbacks.
+
+The current week's daily study towers run Monday through Sunday from left to right in
+View all islands and Study campus views. Tower height comes only from recorded study
+seconds; completing a priority does not create study time. The main island contains study,
+goal, calendar, and reflection landmarks. GitHub activity has a separate island. Active work,
+ideas and shipped projects have dedicated collection islands with expandable repository/README details.
+Cars and people are decorative. Animate city turns on bounded traffic/pedestrian motion;
+it never spins the camera. Motion pauses offscreen or when the tab is hidden. GPU rendering
+caps pixel density at 2x and batches repeated geometry. SVG is a simpler fallback.
+
+## Optional Google Calendar and Gmail connections
+
+These connections are independent of both Supabase GitHub login and ChatGPT connectors.
+The core dashboard works without them. To enable them for your own testing:
+
+1. Create or select a Google Cloud project and enable the Google Calendar API and Gmail API.
+2. Configure the OAuth consent screen. While testing, add the Google accounts you will use
+   as test users; Google applies consent and sensitive/restricted-scope policies.
+3. Create an OAuth client of type **Web application**. Add
+   `https://path-dashboard.bryantphanvong.workers.dev` as an Authorized JavaScript origin.
+   Add the origin of any local preview separately if you want to test there.
+4. Add `GOOGLE_CLIENT_ID` to the existing Worker's vars (or `.dev.vars` for local development).
+   Its value is the public OAuth client ID ending in `.apps.googleusercontent.com`.
+   No client secret or Google refresh token is required or accepted by this implementation.
+5. Build and deploy normally. Open **Connections**, prepare the Google library, and then
+   select **Connect** for each service you want. The second click preserves the user gesture
+   needed for Google's popup. Grant Calendar and Gmail independently.
+
+Calendar uses `calendar.events.readonly` to read up to 50 upcoming events from the primary
+calendar in the next 30 days, expanding recurring events. It refreshes every five minutes
+while the page is visible and appears alongside saved priorities on campus and the study page.
+Additional calendars, imported Canvas feeds, and automatic assignment classification are not
+implemented. Add an assignment as a priority or put it on your primary Google Calendar.
+
+Gmail uses `gmail.readonly` to list up to five unread inbox messages and fetch metadata,
+including sender, subject, and short snippet. It refreshes every two minutes while visible.
+A new message adds a Mail update button to the weekly HUD. Open it or a message in Connections
+to read its snippet. The camera remains controlled by page scrolling. Full email content opens in Gmail.
+Mail is never sent, deleted, archived, or marked read by Path. These are periodic refreshes,
+not background push notifications; a closed or hidden tab does not poll.
+
+Tokens, calendar events, and mail previews remain in memory in the current tab. They are not
+written to Supabase, localStorage, backups, or repository files. Reloading or signing out clears
+them; reconnect when needed. Expired tokens require another user-initiated authorization.
+Disconnect clears this tab's connection; revoke account-wide access in Google's account settings.
+
+Google setup has not been performed by the assistant. Real OAuth/API access still requires
+validation with an authorized test account. UI tests use clearly labeled synthetic data.
+
+Implementation references:
+- [Google's browser token model](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
+- [Calendar events list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
+- [Gmail message metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get)
+
+
+### Native page-scroll journey
+
+The overview is a sticky 3D scene with normal page-scrolling chapter cards. Its order is:
+weekly study, Monday–Sunday study breakdown, GitHub commits, active projects, ideas, shipped
+projects, upcoming assignments, and goals. Completed means Shipped; archived or undeclared
+repositories are not counted as completed.
+
+The camera position is calculated directly from the page's current scroll position. There is
+no wheel capture, gesture threshold/cooldown, scroll snapping, free-orbit mode, or queued camera
+flight. Reverse page scrolling and the camera retraces the same curve immediately. Desktop rail
+links jump to chapter anchors. Cards remain normal, accessible document content even if 3D fails.
+Project collections expand to show the existing public README/status/suggestion information.
+
+On GPUs, locally generated terrain/stone/asphalt grain and bump maps give surfaces detail;
+roughness distinguishes glazing from stone. A directional light casts PCF soft shadows with a
+bounded 1024px mobile / 2048px desktop map. Repeated geometry is instanced, pixel density is capped
+at 2x, and offscreen/hidden scenes pause. Reduced-motion mode snaps to the nearest chapter pose
+instead of interpolating between camera positions. Scenery animation is optional.
+
+The SVG fallback keeps the chapter journey and detailed geometry but cannot reproduce GPU bump
+textures or shadow maps. Actual Safari/GPU appearance still needs a real-device check.
+
+Navy/slate text, strong reading surfaces and teal/blue accents remain. Automated token checks
+cover primary, secondary and accent text on main glass surfaces (at least 4.5:1 in both appearances).
+This is a focused color check, not a complete accessibility audit.

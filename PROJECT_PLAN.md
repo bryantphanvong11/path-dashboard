@@ -21,7 +21,8 @@ Suggested opening message:
 - Repository: https://github.com/bryantphanvong11/path-dashboard (private).
 - Production address: https://path-dashboard.bryantphanvong.workers.dev/
 - Cloudflare Worker name: path-dashboard.
-- Feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
+- Current draft PR: https://github.com/bryantphanvong11/path-dashboard/pull/3 (`liquid-glass-world`).
+- Previous feature PR: https://github.com/bryantphanvong11/path-dashboard/pull/2
 - PR #2 is merged into main. Squash commit: 027d18679d27a566991fad13d20627fd5e8edaea.
 - Latest feature head before merging: a09ef450127c97cb40c03516e015baac506636e8.
 - Feature checks passed: 38 tests, CSS formatting, and production build.
@@ -31,13 +32,17 @@ Suggested opening message:
   serving byte-identical checked source assets and locally built auth.js/city.js bundles.
 - The publishing actor, deployment time, and Cloudflare version ID remain unknown.
   This assistant did not deploy; Wrangler here is unauthenticated.
-- Next action: verify authenticated sign-in, timer/sync behavior, and Mac/iPhone rendering.
+- New update: glass appearance, detailed study campus, and optional Google connections implemented on `liquid-glass-world`.
+- This update is under review; it is not merged or deployed. Production still has the previous design.
+- Latest direction: the interactive map and gesture-based tour are replaced by a native page-scroll 3D journey.
+- Keep the detailed towers; order is weekly study, daily study, GitHub, active projects, ideas, shipped projects, assignments, goals.
+- Next action: pull the updated branch for review, then complete real-device/Google OAuth checks before rollout.
 - Documentation commits after the feature merge do not change application behavior.
 
 ## Goal and working preferences
 
 Build a motivating personal dashboard for daily/weekly SWE study, projects, and GitHub activity.
-It should work across devices, use a dark violet/cyan palette, and remain as free as practical.
+It should work across devices, use a minimal Apple-inspired glass appearance, and remain as free as practical.
 A workers.dev address is acceptable; a custom domain is unnecessary.
 Bryant wants to understand the components and use local agents to maintain the code.
 Keep explanations clear and make focused changes.
@@ -155,9 +160,147 @@ Friends get separate private workspaces rather than a shared project board.
 - [ ] Check the city on the Mac's GPU/Retina display and on iPhone.
 - [ ] Verify actual public repositories, README loading/source links, suggestions, and paging.
 - [x] Record live asset verification results here; deployment date/version remain unknown.
-- [ ] Choose the next improvement with Bryant after the rollout is verified.
+- [x] Choose the next improvement: Liquid Glass styling, chronological study campus, realistic scenery.
+- [ ] Review the `liquid-glass-world` update before merging/deploying.
+- [ ] Configure a Google OAuth Web client and test Calendar/Gmail with an authorized test user.
 
-No new UI feature is currently promised beyond the implemented and merged scope.
+The glass/campus update below is implemented for review; real Google connection setup remains outstanding.
+
+## Glass/campus update — November 28, 2026
+
+Scope agreed with Bryant:
+- Minimal Liquid Glass-inspired design on every page, with system/light/dark appearance.
+- Existing weekly towers ordered Monday–Sunday left to right; no new date-range controls.
+- Main island for study time, goals, planned assignments/priorities, and upcoming calendar work.
+- Separate GitHub activity island and individual project islands.
+- More land and recognizable architecture, bridges, roads, cars, trees, benches, and pedestrians.
+- Optional Gmail messenger that zooms toward a person and opens a mail preview when selected.
+
+Implementation:
+- Replaced legacy CSS palettes with shared glass/neutral tokens, system typography, subtle
+  borders, blur, and responsive layouts. Appearance is device-local and independent of progress.
+- Added reduced motion, reduced transparency, increased contrast, and no-blur fallbacks.
+- Daily towers use study seconds only; completed priorities remain displayed without inflating time.
+- Added goal pavilion, upcoming-work hall, reflection garden, pedestrian promenade, bridge
+  railings, façades/windows/entrances, rooftop equipment, planting, benches and decorative traffic.
+- Motion is opt-in, never auto-orbits the camera, pauses offscreen/hidden, and honors reduced motion.
+- Repeated geometry is instanced on GPUs. Density is capped at 2x to keep detailed scenes bounded.
+- Added responsive camera framing, label collision handling, Study campus and View all islands controls.
+- Kept six-project paging and existing public README/source/status behavior.
+- Added Connections page and optional browser Google OAuth. Worker public configuration accepts
+  only a validated GOOGLE_CLIENT_ID; existing Supabase settings and Worker identity are preserved.
+- Calendar: primary calendar, next 30 days, up to 50 expanded events; visible-page refresh every five minutes.
+- Gmail: up to five unread inbox previews; visible-page refresh every two minutes; messenger opens
+  a snippet after user selection. Full content opens in Gmail. No sending or message modification.
+- Tokens and private service data stay in tab memory. Expiry/disconnect/sign-out clear the connection;
+  reload requires reconnecting. Nothing is added to progress state, SQL, local storage, or backups.
+
+Validation:
+- 46 tests pass, including new chronological/study-only tower checks, optional config, Google
+  request limits, denied scopes, expiry, disconnect races, deduplicated notices, and HTML escaping.
+- Existing timer, offline sync, account isolation, and actual Postgres/RLS tests pass.
+- CSS formatting, production build, and diff whitespace check pass.
+- Browser QA used a separate scratch-only fixture with synthetic progress, mock Google consent/API
+  responses, and a sample-data label. No real email/calendar content was retrieved or committed.
+- Checked light/dark layouts, study timer start/navigation/stop, project cards, reflection page,
+  calendar display, messenger camera flight and mail dialog. Tested 390px iframe layout; no page-wide
+  horizontal overflow. Repaired narrow-view framing and the SVG water painter-order issue.
+- Cloud browser has WebGL disabled, so browser scene QA exercised SVG only. The GPU batching,
+  physical materials, and actual Mac Retina/iPhone rendering still need real-device validation.
+- Live Google OAuth is unverified. GOOGLE_CLIENT_ID, enabled APIs, consent screen, and test users
+  must be configured by the owner. The dashboard works normally without these integrations.
+- This update has no database migration, dependency changes, or production-data changes.
+
+State: committed and pushed to `liquid-glass-world`; draft PR #3 is open:
+https://github.com/bryantphanvong11/path-dashboard/pull/3
+Application commit: d621d1139f3f3dd1ea586d5955ecd086cf3c3672.
+Local checks and GitHub Actions run 46222088719 passed (46 tests, CSS check, build).
+Subsequent commits update documentation only and use [skip ci].
+Not merged, not deployed, and not live-verified. Production remains at the earlier asset checkpoint.
+
+Next: review the draft, test the GPU scene on Mac/iPhone, configure/test optional Google access,
+and merge/deploy the approved update using the existing Worker.
+
+## Contrast, selection stability, and guided tour — November 28, 2026
+
+Bryant reported poor contrast and a map glitch on every building click while reviewing locally.
+The source confirmed selection called render(), which disposed the renderer/context and rebuilt
+all geometry. Recreating it for selection and README text updates was unnecessary.
+
+Changes on `liquid-glass-world` / draft PR #3:
+- Navy/slate and teal palette with stronger text, borders, reading surfaces, roads and façades.
+- Keep the live canvas/renderer when only selection, inspector visibility, motion mode, unchanged
+  cloud data, or README/stat text changes. Update the halo, panel, and camera through scene methods.
+- Do not move page focus to the inspector during a camera flight. Keep camera framing stable when
+  toggling details, and do not resize the drawing buffer unless canvas dimensions actually change.
+- Guided tour is the default: study tower, Monday–Sunday, goals, calendar, reflection, GitHub,
+  then every project (project pages switch only when required). Each stop flies to its landmark
+  and displays its stats. Previous/Next, arrow/Page keys, and vertical touch swipes also work.
+- A wheel accumulator gates trackpad momentum. Outward scrolling at tour boundaries passes to
+  the page. The inspector scrolls independently. Free explore restores orbit/pan/scroll zoom.
+- Scene rebuilds remain appropriate for real geometry/project-page/theme/route changes.
+- Added city-tour.mjs for stop ordering, wheel gating, and the geometry-only scene key.
+
+Validation:
+- 51 tests pass, including scene reuse on repeated selection and unchanged cloud refresh,
+  chronological/bounded tour steps, trackpad inertia, and text contrast token checks.
+- Token tests verify primary/secondary/link colors against main glass surfaces in both palettes
+  at >=4.5:1. This is not a full-page accessibility audit.
+- Production build, CSS formatting and diff whitespace checks pass.
+- Browser QA used the separate synthetic-data preview. Repeated Next clicks, actual scene-building
+  picking, wheel scrolling, keyboard stepping, inspector hide/show, reset, and project selection
+  retained the same scene instance. No TypeError was observed in that path.
+- Verified light/dark appearances and 390px mobile layout; no horizontal page overflow. Mobile
+  framing lifts the selected building above its stats panel. Inspector toggles keep framing stable.
+- Browser GPU support is still disabled; this verified the SVG path. Actual Safari/GPU behavior
+  on Bryant's Mac/iPhone still needs confirmation, as does Google OAuth configuration.
+
+State: fixes committed and pushed to the existing review branch in b7607a7555d7a9b4d2a12733f9b1282702a3b52b;
+not merged or deployed. GitHub Actions run 46235874619 passed (51 tests, CSS formatting, production build). No SQL, auth, dependencies, or private
+progress/service data changed.
+
+## Native page-scroll journey — November 28, 2026
+
+Bryant requested replacing the interactive map, retaining detailed 3D towers and using normal
+page scrolling. He confirmed the sequence and that previous/completed projects means Shipped.
+This section supersedes the earlier free-explore/gesture-gated map behavior.
+
+Implemented:
+- One sticky 3D scene and normal-flow chapter cards: weekly study; seven daily towers;
+  GitHub commits; active projects; ideas; completed/Shipped; upcoming assignments; goals.
+- Removed OrbitControls, building picking, internal wheel capture, cooldowns, queued flights,
+  map pagination controls and free-explore/tour mode switches from the overview.
+- Passive page scroll observations map the current document position directly to camera poses.
+  Reversing scroll retraces the exact curve, without waiting for a previous transition.
+- Three bounded project collection islands replace per-repository scenery. All matching projects
+  remain available as expandable rows with the existing public README/status/suggestion details.
+  Archived and undeclared repositories are not counted as completed; all repos remain on GitHub view.
+- Page/chapter rendering remains readable without 3D. Summary view and other pages are retained.
+- Added procedural terrain, stone/façade and asphalt textures/bump maps, glazing roughness,
+  and GPU directional soft shadows (1024 mobile / 2048 desktop). No external image assets or API cost.
+- Static shadow maps are cached during camera-only scrolling; optional scenery motion refreshes them.
+- Instancing, 2x density cap, offscreen pause and optional scenery motion remain. Reduced motion
+  selects the nearest chapter pose. Material/texture/shadow resources are disposed on unmount.
+- Mail previews remain on Connections and an optional HUD button; page scrolling owns the camera.
+
+Validation:
+- 52 tests pass, including chapter order, Shipped-only completion, immediate reverse mapping,
+  exact camera-curve retracing, stable scene refresh, HTML escaping, existing timer/offline sync,
+  actual Postgres/RLS and color token contrast checks. CSS formatting/build/diff checks pass.
+- Browser QA used clearly labeled synthetic data. Forward scroll moved from weekly to Monday;
+  immediate reverse scroll returned to weekly, with the same scene instance. Sticky stage stayed
+  pinned; chapter links selected GitHub and Shipped correctly. No TypeError on route cleanup.
+- Light/dark layouts and a 390px iframe were checked. Mobile scrolling reversed immediately;
+  no horizontal document overflow was observed.
+- Browser WebGL is disabled: GPU texture/shadow settings are implemented but not visually verified.
+  Actual Safari/Mac/iPhone GPU rendering and Google OAuth remain outstanding checks.
+
+State: implemented, committed and pushed to `liquid-glass-world` / draft PR #3.
+Application commits: fe9f08c7bd1b6a9a48c4e9f0169fc2c5954aac3a (journey) and
+43d9ec0aeaacfdcc817cafd3b6c8c5cd4a64115e (static shadow caching / higher camera frame budget).
+The main journey checks passed in run 46237423660.
+Latest run 46237523753 is success; 52 local tests, CSS and build checks passed.
+Not merged or deployed. No SQL, auth, dependency, or private progress/service-data changes.
 
 ## Safe update and deployment workflow
 
@@ -197,9 +340,13 @@ Ordinary UI changes do not require rerunning database setup SQL.
 | public/index.html | Application shell and navigation |
 | public/style.css | Theme, responsive layouts, city map, and overlay styling |
 | public/app.js | Routing, timer UI, sync queue, public GitHub loading, city lifecycle |
+| public/appearance.mjs | System/light/dark appearance and device-local preference |
+| public/connections.mjs | Optional browser Google OAuth, calendar/mail reads, and connection UI |
 | public/study-timer.mjs | Timer lifecycle, elapsed time, midnight splitting |
 | public/weekly-overview.mjs | Week boundaries, totals, and motivational prompts |
 | public/overview.mjs | Weekly Summary view and city view entry |
+| public/city-tour.mjs | Page-scroll position, reversible camera interpolation, and stable scene keys |
+| public/city-journey.mjs | Chapter/collection model and native page-scroll presentation |
 | public/city-model.mjs | Data-to-building/island mapping and map UI markup |
 | public/github-projects.mjs | Public repository matching, README fetch/cache/parser, suggestions |
 | public/project-inspector.mjs | Project island information, sources, and status labels |

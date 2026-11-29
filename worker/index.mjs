@@ -7,7 +7,7 @@ export function publicConfig(env){
   let safe=typeof key==='string'&&key.startsWith('sb_publishable_');
   if(!safe&&typeof key==='string'){try{safe=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='anon'}catch{}}
   if(!safe)throw Error('Only a Supabase publishable or legacy anon key is allowed');
-  return {supabaseUrl:url.origin,supabaseKey:key};
+  return {supabaseUrl:url.origin,supabaseKey:key,...(/^[\w.-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID||'')?{googleClientId:env.GOOGLE_CLIENT_ID}:{})};
 }
 export function createHandler(fetcher=fetch){return async function handle(request,env){
   const url=new URL(request.url);
