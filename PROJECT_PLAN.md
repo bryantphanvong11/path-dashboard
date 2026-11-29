@@ -26,10 +26,12 @@ Suggested opening message:
 - Latest feature head before merging: a09ef450127c97cb40c03516e015baac506636e8.
 - Feature checks passed: 38 tests, CSS formatting, and production build.
 - The original production dashboard worked; Bryant confirmed sign-in, sync, and earlier updates.
-- **Deployment of the new city/timer changes has NOT been confirmed.**
-- Bryant authorized deployment. This assistant workspace's Wrangler was not authenticated,
-  so it merged the PR but could not publish to Bryant's Cloudflare account.
-- Next action: deploy from Bryant's already configured Mac, then verify the live website.
+- **Live asset rollout confirmed November 28, 2026 (America/Los_Angeles).**
+- A fresh check of main at 2e122cf11ace3ec8e809e0eb4504617f847af187 found production
+  serving byte-identical checked source assets and locally built auth.js/city.js bundles.
+- The publishing actor, deployment time, and Cloudflare version ID remain unknown.
+  This assistant did not deploy; Wrangler here is unauthenticated.
+- Next action: verify authenticated sign-in, timer/sync behavior, and Mac/iPhone rendering.
 - Documentation commits after the feature merge do not change application behavior.
 
 ## Goal and working preferences
@@ -126,17 +128,33 @@ Friends get separate private workspaces rather than a shared project board.
   remains queued on that device until a future visit; it never counts closed time.
 - Timers on separate devices are independent. Web Locks prevents duplicate tabs where supported.
 - Unsynced device data is not automatically present on another device.
-- All behavior above is implemented in main; production rollout remains unverified.
+- The checked production assets match main; authenticated behavior and real-device rendering remain unverified.
+
+### November 28 continuation verification
+
+- Read AGENTS.md, this plan, and .continue/rules/path-maintenance.md from GitHub.
+- Remote main was 2e122cf; the latest feature CI run (46217003382) succeeded.
+  Later documentation commits used [skip ci]; no newer main test run was observed.
+- No Git checkout existed in the selected workspace. Direct clone required unavailable GitHub
+  credentials, so the 35 tracked files were retrieved through the GitHub connector at that SHA.
+- Fresh npm ci, 38 tests (including Postgres/RLS), CSS formatting check, and build passed.
+- Production / returned HTTP 200. Eleven assets matched exactly: index.html, app.js,
+  style.css, study-timer.mjs, github-projects.mjs, city-model.mjs, overview.mjs,
+  project-inspector.mjs, weekly-overview.mjs, and built auth.js/city.js.
+- /api/config returned 200 with public configuration present; unauthenticated /api/progress
+  returned 401 as expected. This does not verify OAuth, invitation acceptance, or private sync.
+- Only this handoff changed; application code, database, and production data were untouched.
+  This documentation update is committed to main through GitHub; no application deployment was run.
 
 ## Next steps
 
-- [ ] Deploy merged main from Bryant's Mac.
-- [ ] Confirm the deploy output names path-dashboard and prints the existing workers.dev URL.
+- [x] Confirm production serves the merged city/timer assets (byte comparison against main/build).
+- [ ] Record Cloudflare deployment version/time when available; publishing output was not available.
 - [ ] Verify live GitHub sign-in and the Synced across devices indicator.
 - [ ] Verify the live timer on My study plan, manual stopping, close/reopen, and cross-device totals.
 - [ ] Check the city on the Mac's GPU/Retina display and on iPhone.
 - [ ] Verify actual public repositories, README loading/source links, suggestions, and paging.
-- [ ] Record deployment date/version and verification results here.
+- [x] Record live asset verification results here; deployment date/version remain unknown.
 - [ ] Choose the next improvement with Bryant after the rollout is verified.
 
 No new UI feature is currently promised beyond the implemented and merged scope.
@@ -152,7 +170,7 @@ git status
 If there are unexpected or uncommitted changes, preserve and inspect them before switching.
 Do not use a hard reset or discard work to make these commands succeed.
 
-For the pending deployment, once the worktree is safe:
+Production assets currently match main. For a future deployment, once the worktree is safe:
 
 ```sh
 git switch main
