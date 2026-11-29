@@ -211,7 +211,9 @@ Validation:
 
 State: committed and pushed to `liquid-glass-world`; draft PR #3 is open:
 https://github.com/bryantphanvong11/path-dashboard/pull/3
-Application commit: d621d1139f3f3dd1ea586d5955ecd086cf3c3672. Local checks passed; CI status is recorded separately when known.
+Application commit: d621d1139f3f3dd1ea586d5955ecd086cf3c3672.
+Local checks and GitHub Actions run 46222088719 passed (46 tests, CSS check, build).
+Subsequent commits update documentation only and use [skip ci].
 Not merged, not deployed, and not live-verified. Production remains at the earlier asset checkpoint.
 
 Next: review the draft, test the GPU scene on Mac/iPhone, configure/test optional Google access,
