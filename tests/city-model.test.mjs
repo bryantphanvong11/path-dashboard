@@ -19,7 +19,7 @@ test('project landmarks reflect status and retain current-status disclosure',()=
  const projects=build(s).buildings.filter(b=>b.kind==='project');
  const height=status=>projects.find(p=>p.value===status).height;
  assert.ok(height('Shipped')>height('Building'));assert.ok(height('Building')>height('Ideas'));
- assert.ok(projects.every(p=>p.lines.some(s=>s.includes('not a historical'))));
+ assert.ok(projects.every(p=>p.project.statusSource.includes('project lab')));
 });
 test('city defaults to a full 3D canvas with equivalent keyboard controls and escaped project content',()=>{
  const s=state();s.projects=[{id:'safe-id',title:'<script>bad</script>',description:'<img src=x>',status:'Building'}];
