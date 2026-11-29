@@ -22,6 +22,7 @@ async function start(){
   viewer=result.profile;panel.hidden=true;
   document.querySelector('#sign-out').hidden=false;
   document.querySelector('#sign-out').onclick=async()=>{
+   document.dispatchEvent(new Event('path-before-signout'));
    const pending=(()=>{try{return JSON.parse(localStorage.getItem(`path-cloud-${activeUser}`))?.pending?.length||0}catch{return 0}})();
    if(pending&&!confirm('Some changes have not synced. They will stay on this device, but will not appear elsewhere until you return. Sign out?'))return;
    await client.auth.signOut({scope:'local'});location.replace(location.origin+'/');
