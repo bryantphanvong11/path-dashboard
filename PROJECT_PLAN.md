@@ -278,6 +278,7 @@ Implemented:
 - Page/chapter rendering remains readable without 3D. Summary view and other pages are retained.
 - Added procedural terrain, stone/façade and asphalt textures/bump maps, glazing roughness,
   and GPU directional soft shadows (1024 mobile / 2048 desktop). No external image assets or API cost.
+- Static shadow maps are cached during camera-only scrolling; optional scenery motion refreshes them.
 - Instancing, 2x density cap, offscreen pause and optional scenery motion remain. Reduced motion
   selects the nearest chapter pose. Material/texture/shadow resources are disposed on unmount.
 - Mail previews remain on Connections and an optional HUD button; page scrolling owns the camera.
@@ -295,8 +296,10 @@ Validation:
   Actual Safari/Mac/iPhone GPU rendering and Google OAuth remain outstanding checks.
 
 State: implemented, committed and pushed to `liquid-glass-world` / draft PR #3.
-Application commit: fe9f08c7bd1b6a9a48c4e9f0169fc2c5954aac3a.
-GitHub Actions run 46237423660 is in_progress. Local checks passed.
+Application commits: fe9f08c7bd1b6a9a48c4e9f0169fc2c5954aac3a (journey) and
+43d9ec0aeaacfdcc817cafd3b6c8c5cd4a64115e (static shadow caching / higher camera frame budget).
+The main journey checks passed in run 46237423660.
+Latest run 46237523753 is success; 52 local tests, CSS and build checks passed.
 Not merged or deployed. No SQL, auth, dependency, or private progress/service-data changes.
 
 ## Safe update and deployment workflow
