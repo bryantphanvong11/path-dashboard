@@ -1,22 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cityTourStops,nextTourStop,createTourWheel,citySceneKey} from '../public/city-tour.mjs';
+import {chapterProgress,blendJourneyPose,citySceneKey} from '../public/city-tour.mjs';
 import {buildCityModel,renderCityOverview} from '../public/city-model.mjs';
-const model=()=>buildCityModel({state:{username:'test',goal:10,tasks:[],sessions:[],reviews:{},projects:Array.from({length:8},(_,i)=>({id:'p'+i,title:'Project '+i,status:'Ideas'}))},gh:{status:'ready',events:[],repos:[]},commitFeed:{status:'ready',items:[],total:0},now:new Date(2026,10,28,12)});
-test('tour orders study days chronologically, then goals/calendar/reflection/GitHub and all projects',()=>{
- const m=model(),ids=cityTourStops(m).map(b=>b.id);assert.equal(ids[0],'study');assert.deepEqual(ids.slice(1,8),m.buildings.filter(b=>b.kind==='day').map(b=>b.id));assert.deepEqual(ids.slice(8,12),['goals','agenda','reflection','github']);assert.equal(ids.length,20);assert.equal(new Set(ids).size,20);
- assert.equal(nextTourStop(m,'study',-1),null);assert.equal(nextTourStop(m,ids.at(-1),1),null);assert.equal(nextTourStop(m,'study',1),ids[1]);assert.equal(nextTourStop(m,'goals',-1),ids[7]);
+const model=()=>buildCityModel({state:{username:'test',goal:10,tasks:[],sessions:[],reviews:{},projects:['Building','Ideas','Shipped','Archived'].map((status,i)=>({id:'p'+i,title:status,status}))},gh:{status:'ready',events:[],repos:[]},commitFeed:{status:'ready',items:[],total:0},now:new Date(2026,10,28,12),journey:true});
+test('native journey follows the agreed chapter order and only Shipped projects are completed',()=>{
+ const m=model(),ids=m.chapters.map(b=>b.id);assert.equal(ids[0],'study');assert.deepEqual(ids.slice(1,8),m.buildings.filter(b=>b.kind==='day').map(b=>b.id));assert.deepEqual(ids.slice(8),['github','active-projects','project-ideas','shipped-projects','agenda','goals']);
+ const shipped=m.buildings.find(b=>b.id==='shipped-projects');assert.equal(shipped.projects.length,1);assert.equal(shipped.projects[0].status,'Shipped');assert.equal(m.buildings.filter(b=>b.island).length,3);
+ const html=renderCityOverview(m);assert.ok(html.includes('journey-stage'));assert.ok(html.includes('data-chapter-index'));assert.ok(!html.includes('city-tour-next'));assert.ok(!html.includes('city-tour-mode'));
 });
-test('wheel accumulator rejects trackpad momentum and resumes after a quiet gesture',()=>{
- let clock=0;const wheel=createTourWheel({now:()=>clock});assert.equal(wheel.feed(20),0);clock+=20;assert.equal(wheel.feed(55),1);
- for(let i=0;i<30;i++){clock+=40;assert.equal(wheel.feed(100),0);}
- clock+=250;assert.equal(wheel.feed(80),1);clock+=1100;assert.equal(wheel.feed(-5,1),-1);
- wheel.reset();assert.equal(wheel.feed(NaN),0);assert.equal(wheel.feed(0),0);
+test('page positions reverse immediately without inertia gating or queued steps',()=>{
+ const anchors=[100,400,700,1000];assert.equal(chapterProgress(anchors,250),.5);assert.equal(chapterProgress(anchors,700),2);assert.equal(chapterProgress(anchors,250),.5);assert.equal(chapterProgress(anchors,1000),3);assert.equal(chapterProgress(anchors,-1),0);assert.equal(chapterProgress(anchors,5000),3);assert.equal(chapterProgress([],100),0);
 });
-test('README, stats wording and selection do not invalidate scene geometry; actual heights and themes do',()=>{
- const m=model(),key=citySceneKey(m);m.buildings[0].description='Updated text';m.allProjects[0].next='Read the docs';assert.equal(citySceneKey(m),key);m.buildings[0].height+=1;assert.notEqual(citySceneKey(m),key);assert.notEqual(citySceneKey(m,'dark'),citySceneKey(m,'light'));
- const html=renderCityOverview(m);assert.ok(html.includes('id="city-tour-next"'));assert.ok(html.includes('id="city-tour-prev"'));assert.ok(html.includes('aria-live="polite"'));assert.ok(html.includes('Free explore'));
+test('camera pose retraces the exact curve when scroll direction reverses',()=>{
+ const m=model(),ids=m.chapters.map(b=>b.id),middle=blendJourneyPose(m.buildings,ids,2.4);blendJourneyPose(m.buildings,ids,8.9);assert.deepEqual(blendJourneyPose(m.buildings,ids,2.4),middle);assert.deepEqual(blendJourneyPose(m.buildings,ids,-10),blendJourneyPose(m.buildings,ids,0));assert.ok(middle.position.every(Number.isFinite));
+});
+test('README text never changes scene geometry keys; actual terrain/tower changes do',()=>{
+ const m=model(),key=citySceneKey(m);m.chapters[0].description='Updated text';assert.equal(citySceneKey(m),key);m.buildings[0].height++;assert.notEqual(citySceneKey(m),key);
 });
 function rgb(hex){let s=hex.replace('#','');if(s.length===3)s=s.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(s.slice(i,i+2),16)/255).concat(s.length===8?parseInt(s.slice(6,8),16)/255:1);}
 function over(f,b){return f.slice(0,3).map((c,i)=>c*f[3]+b[i]*(1-f[3])).concat(1);}

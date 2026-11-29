@@ -24,7 +24,7 @@ test('project landmarks reflect status and retain current-status disclosure',()=
 test('city defaults to a full 3D canvas with equivalent keyboard controls and escaped project content',()=>{
  const s=state();s.projects=[{id:'safe-id',title:'<script>bad</script>',description:'<img src=x>',status:'Building'}];
  const model=build(s);const html=renderCityOverview(model,'project-safe-id');
- assert.ok(html.includes('id="city-canvas"'));assert.ok(html.includes('data-city-select="project-safe-id"'));
+ assert.ok(html.includes('id="city-canvas"'));assert.ok(html.includes('data-project-id="project-safe-id"'));
  assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<img src=x>'));assert.ok(html.includes('id="city-summary"'));
  const args={state:s,gh:{status:'error',events:[]},commitFeed:{status:'error',items:[],total:null},now};
  assert.ok(renderOverview(args).includes('progress-city'));

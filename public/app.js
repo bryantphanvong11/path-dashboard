@@ -1,4 +1,5 @@
-import {citySceneKey,nextTourStop} from '/city-tour.mjs';
+import {renderJourneyCard} from '/city-journey.mjs';
+import {citySceneKey,chapterProgress} from '/city-tour.mjs';
 import {createConnections,renderConnections,agendaView} from '/connections.mjs';
 import {createReadmeLoader} from '/github-projects.mjs';
 import {authFetch,viewer} from '/auth.js';
@@ -37,9 +38,9 @@ pending.push(...diff(current,merged));persist();localStorage.setItem(`path-migra
 setRemote(data);ready=true;$('#app').inert=false;$('#sync-banner').hidden=true;render();syncLabel(pending.length?'Saving device progress…':'Synced across devices');void loadGitHub();if(pending.length)void flush();
 }catch(e){syncLabel('Cloud connection needed',true);showBanner(e.message+' Reconnect to load your progress. Your existing device data has not been changed.',true);$('#app').inert=true}}
 const readmeLoader=createReadmeLoader({storage:localStorage,fetcher:fetch});
-let citySignature=null,cityTourMode=true;
-let cityProjectPage=0,cityDetails=true,cityFocus=null,cityResetNext=false;
-let cityView='city',citySelection='study',cityAnimate=false,cityScene=null,cityCamera=null,cityGeneration=0;
+let citySignature=null,cityScrollCleanup=null,cityJourneyProgress=0;
+
+let cityView='city',citySelection='study',cityAnimate=false,cityScene=null,cityGeneration=0;
 let selectedWeekDay=day();
 let latestMail=null,mailPreviewTimeout=null;
 const connections=createConnections({onChange(snapshot){if(snapshot.gmail.status==='disconnected'){latestMail=null;clearTimeout(mailPreviewTimeout);for(const id of ['#mail-title','#mail-from','#mail-snippet']){const el=$(id);if(el)el.textContent='';}const link=$('#mail-source');if(link)link.removeAttribute?.('href');$('#mail-dialog')?.close?.();}if(ready&&!document.querySelector('dialog[open]'))render();},onMail(item){latestMail=item;}});
@@ -48,7 +49,7 @@ function openMail(item,visit=false){
  if(!item)return;
  const show=()=>{document.querySelector('#mail-title').textContent=item.title;document.querySelector('#mail-from').textContent=item.from;document.querySelector('#mail-snippet').textContent=item.snippet||'Open this message in Gmail to read the full email.';document.querySelector('#mail-source').href=item.url;document.querySelector('#mail-dialog').showModal();};
  clearTimeout(mailPreviewTimeout);
- if(visit&&cityScene){cityScene.focus('messenger');mailPreviewTimeout=setTimeout(show,window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:850);}else show();
+ show();
 }
 function bindConnections(){
  document.querySelectorAll('[data-connect]').forEach(b=>b.onclick=async()=>{try{if(!connections.prepared){await connections.prepare();render();toast('Ready. Select Connect to open Google.');}else connections.connect(b.dataset.connect);}catch(e){toast(e.message);}});
@@ -113,8 +114,8 @@ function projectRows(){return state.projects.slice(0,3).map((p,i)=>`<div class="
 function gitCard(){let days=Array.from({length:140},(_,i)=>day(shift(i-139))),counts={};gh.events.forEach(e=>{let d=e.created_at.slice(0,10);counts[d]=(counts[d]||0)+1});return `<section class="card"><div class="card-title"><h2>Keep shipping</h2><a class="text-button" href="#github">View GitHub</a></div><p class="hint">${gh.status==='ready'?'Public activity · @'+esc(state.username):gh.status==='loading'?'Connecting to GitHub…':'GitHub unavailable · try refreshing'}</p><div class="heatmap">${days.map(d=>`<i title="${d}: ${counts[d]||0} public events" class="${counts[d]?'level'+Math.min(3,counts[d]):''}"></i>`).join('')}</div><div class="split-footer"><span>Last 20 weeks · recent events only</span><span>Less ░ ▒ ▓ More</span></div><p class="hint" style="margin-bottom:0">${gh.status==='ready'?`${gh.events.length} recent public events · ${gh.repos.length} repositories loaded`:'Your progress never depends on a perfect commit streak.'}</p></section>`}
 function render(){
  const route=location.hash.slice(1)||'overview';
- if(route==='overview'&&cityView==='city'&&cityScene&&!cityResetNext){const model=currentCityModel();if(citySignature===citySceneKey(model,document.documentElement?.dataset.theme)){updateCityUI(model);return;}}
- clearTimeout(mailPreviewTimeout);releaseCity();if(cityResetNext){cityCamera=null;cityResetNext=false;}page=location.hash.slice(1)||'overview';if(!['overview','plan','projects','github','review','connections'].includes(page))page='overview';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));$('#crumb').textContent=({overview:'OVERVIEW',plan:'STUDY PLAN',projects:'PROJECT LAB',github:'GITHUB ACTIVITY',review:'WEEKLY REFLECTION',connections:'CONNECTIONS'})[page];let html='';if(page==='overview')html=renderOverview({state,gh,commitFeed,selectedDay:selectedWeekDay,name:viewer?.name||'Builder',cityMode:cityView==='city',citySelection,cityAnimate,cityProjectPage,cityDetails,connections:connections.state,mailNotice:Boolean(latestMail),cityTourMode});
+ if(route==='overview'&&cityView==='city'&&cityScene){const model=currentCityModel();if(citySignature===citySceneKey(model,document.documentElement?.dataset.theme)){updateCityUI(model);return;}}
+ clearTimeout(mailPreviewTimeout);releaseCity();page=location.hash.slice(1)||'overview';if(!['overview','plan','projects','github','review','connections'].includes(page))page='overview';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));$('#crumb').textContent=({overview:'OVERVIEW',plan:'STUDY PLAN',projects:'PROJECT LAB',github:'GITHUB ACTIVITY',review:'WEEKLY REFLECTION',connections:'CONNECTIONS'})[page];let html='';if(page==='overview')html=renderOverview({state,gh,commitFeed,selectedDay:selectedWeekDay,name:viewer?.name||'Builder',cityMode:cityView==='city',citySelection,cityAnimate,connections:connections.state,mailNotice:Boolean(latestMail)});
 if(page==='connections')html=renderConnections(connections);
 if(page==='plan')html=intro('Make space for <em>progress.</em>','Plan your priorities and record the work that moves you forward.','Add priority','task')+timerCard()+stats()+`<section class="card"><div class="card-title"><h2>Coming up</h2><a class="text-button" href="#connections">Connections</a></div>${agendaView(connections.state,state.tasks)}</section>`+`<div class="grid"><div>${taskCard()}<section class="card"><h2>All priorities</h2><p class="hint">Past and upcoming tasks, sorted by date.</p>${tasks([...state.tasks].sort((a,b)=>b.date.localeCompare(a.date)))}</section></div><div>${chart()}<section class="card"><h2>Weekly study goal</h2><p class="hint">Choose a pace that fits school, work, and life.</p><div class="goal-controls"><input type="number" min="1" max="100" id="goal" value="${state.goal}" aria-label="Weekly goal in hours"><span>hours per week</span><button class="text-button" id="save-goal">Save</button></div></section><section class="card"><div class="card-title"><h2>Study log</h2><button class="text-button" data-action="session">Open timer</button></div>${[...state.sessions].reverse().slice(0,20).map(s=>`<div class="task"><div class="task-body"><div class="task-title">${esc(s.topic)}</div><div class="task-meta">${esc(s.date)} · ${formatDuration(sessionSeconds(s))}</div></div><button class="icon-button" data-delete-session="${s.id}" aria-label="Delete study session">×</button></div>`).join('')||'<p class="empty">Start your first timer. Every second counts.</p>'}</section></div></div>`;
 if(page==='projects')html=intro('Good ideas. <em>Real things.</em>','Capture the spark, choose the next step, and ship something useful.','New project','project')+`<div class="board">${['Ideas','Building','Shipped'].map(status=>`<section><div class="column-title">${status} · ${state.projects.filter(p=>p.status===status).length}</div>${state.projects.filter(p=>p.status===status).map(p=>`<article class="project-card"><div class="card-title"><h2>${esc(p.title)}</h2><button class="icon-button" data-edit-project="${p.id}" aria-label="Edit ${esc(p.title)}">✎</button></div><p>${esc(p.description)}</p><span class="pill">${esc(p.tags)}</span><p><b>Next step</b><br>${esc(p.next)||'Choose one small next step.'}</p><select aria-label="Status for ${esc(p.title)}" data-status="${p.id}">${['Ideas','Building','Shipped'].map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select><button class="text-button" data-delete-project="${p.id}">Delete project</button></article>`).join('')||'<div class="empty">Room for what comes next.</div>'}</section>`).join('')}</div>`;
@@ -122,27 +123,19 @@ if(page==='github')html=intro('A record of <em>building.</em>','Connect the work
 if(page==='review'){let w=weekStart(),r=state.reviews[w]||{};html=intro('Pause. Notice. <em>Grow.</em>','Progress is easier to see when you take a moment to look back.','Open study plan','plan')+stats()+`<section class="card wide"><div class="card-title"><h2>Your weekly reflection</h2><span class="pill">Week of ${esc(w)}</span></div><p class="hint">A few honest sentences are enough. Save and come back anytime.</p><form id="review-form">${[['wins','What went well this week?'],['learned','What did you learn or find challenging?'],['next','What is one priority for next week?']].map(([k,label])=>`<label class="field">${label}<textarea name="${k}" placeholder="Write a little about your week…">${esc(r[k]||'')}</textarea></label>`).join('')}<button class="primary">Save reflection</button></form></section><section class="card wide"><h2>Past reflections</h2>${Object.entries(state.reviews).filter(([date])=>date!==w).sort(([a],[b])=>b.localeCompare(a)).map(([date,r])=>`<div class="repo"><div><h3>Week of ${esc(date)}</h3><p>${esc(r.wins)}</p><p>${esc(r.learned)}</p><p>Next: ${esc(r.next)}</p></div></div>`).join('')||'<p class="empty">Your reflections will build a record of how far you’ve come.</p>'}</section>`}$('#app').classList.toggle('city-map-page',page==='overview'&&cityView==='city');$('#app').innerHTML=html;bind()}
 function field(name,label,value='',type='text'){return `<label class="field">${label}<input name="${name}" type="${type}" value="${esc(value)}" required ${type==='number'?'min="1" max="1440"':''}></label>`}
 function modal(kind,id){if(kind==='session'){if(page!=='plan'){location.hash='plan';return;}document.querySelector('#study-timer')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector(timer.running?'#timer-stop':'#timer-topic')?.focus();return;}let p=state.projects.find(p=>p.id===id);$('#modal-title').textContent=({task:'Add a priority',session:'Log study time',project:p?'Edit project':'A new idea',github:'GitHub profile'})[kind];$('#fields').innerHTML=kind==='task'?field('title','What will you work on?')+field('category','Focus area','Java fundamentals')+field('date','Date',day(),'date'):kind==='session'?field('topic','What did you study or build?')+field('minutes','Time spent (minutes)',30,'number')+field('date','Date',day(),'date'):kind==='github'?field('username','Public GitHub username',state.username):field('title','Project name',p?.title)+field('description','What problem does it solve?',p?.description)+field('next','Next small step',p?.next)+field('tags','Technologies or focus',p?.tags)+`<label class="field">Status<select name="status">${['Ideas','Building','Shipped'].map(s=>`<option ${p?.status===s?'selected':''}>${s}</option>`).join('')}</select></label>`;$('#form').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));for(let k in d)d[k]=d[k].trim();if(Object.values(d).some(v=>!v))return toast('Please fill in each field.');if(kind==='task')state.tasks.push({...d,id:crypto.randomUUID(),done:false});if(kind==='session'){d.minutes=Number(d.minutes);if(d.date>day())return toast('Log completed sessions for today or an earlier date.');state.sessions.push({...d,id:crypto.randomUUID()})}if(kind==='project'){if(p)Object.assign(p,d);else state.projects.push({...d,id:crypto.randomUUID()})}if(kind==='github'){if(!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(d.username))return toast('Enter a valid GitHub username.');state.username=d.username;loadGitHub()}save();$('#modal').close();render();toast('Saved. A little more progress.');};$('#modal').showModal()}
-function releaseCity(){cityGeneration++;if(cityScene){cityCamera=cityScene.cameraState();cityScene.dispose();cityScene=null;}}
-function currentCityModel(){return buildCityModel({state,gh,commitFeed,projectPage:cityProjectPage,connections:connections.state,mailNotice:Boolean(latestMail)});}
+function releaseCity(){cityScrollCleanup?.();cityScrollCleanup=null;cityGeneration++;if(cityScene){cityScene.dispose();cityScene=null;}}
+function currentCityModel(){return buildCityModel({state,gh,commitFeed,connections:connections.state,mailNotice:Boolean(latestMail),journey:true});}
 function updateCityUI(model=currentCityModel()){
- const template=document.createElement('template');template.innerHTML=renderCityOverview(model,citySelection,cityAnimate,cityDetails,cityTourMode);
- const oldInspector=$('.city-inspector'),scroll=oldInspector?.scrollTop||0,oldTitle=$('#city-detail-title')?.textContent;
- for(const selector of ['.city-inspector','.city-hud','.city-scene-footer','.city-project-toolbar','.city-districts','.city-week-strip','.city-main-extras']){const old=$(selector),next=template.content.querySelector(selector);if(old&&next&&old.outerHTML!==next.outerHTML)old.replaceWith(next);}
- if(oldTitle===$('#city-detail-title')?.textContent&&$('.city-inspector'))$('.city-inspector').scrollTop=scroll;
- cityScene?.setSelection(citySelection);cityScene?.setMotion(cityAnimate);cityScene?.setTourMode(cityTourMode);cityScene?.resize();
- bindCityControls();bindConnections();
+ for(let i=0;i<model.chapters.length;i++){
+  const b=model.chapters[i],old=document.querySelector(`[data-card-id="${b.id}"]`);if(!old)continue;
+  const template=document.createElement('template');template.innerHTML=renderJourneyCard(model,b,i);const next=template.content.firstElementChild;
+  if(old.outerHTML!==next.outerHTML){const open=[...old.querySelectorAll('details[open]')].map(d=>d.dataset.projectId);old.replaceWith(next);next.querySelectorAll('details').forEach(d=>{if(open.includes(d.dataset.projectId))d.open=true;});}
+ }
+ const hud=$('.journey-hud strong');if(hud)hud.textContent=formatDuration(model.week.seconds);
+ cityScene?.setMotion(cityAnimate);bindCityControls();bindConnections();
 }
-function advanceCityTour(direction){const id=nextTourStop(currentCityModel(),citySelection,direction);if(!id)return false;selectCity(id,true);return true;}
-function selectCity(id,fly=true){
- const all=currentCityModel().allProjects,index=all.findIndex(p=>p.id===id);if(index>=0)cityProjectPage=Math.floor(index/6);
- citySelection=id;cityDetails=true;
- const model=currentCityModel();
- if(cityScene&&citySignature===citySceneKey(model,document.documentElement?.dataset.theme)){updateCityUI(model);if(fly)cityScene.focus(id);}else{cityFocus=fly?id:null;render();}
- // Keep keyboard/page focus in place: scrolling the document during a flight causes a jump.
- void loadSelectedReadme();
-}
-async function loadSelectedReadme(force=false){
- const selected=currentCityModel().allProjects.find(p=>p.id===citySelection);if(!selected?.repo)return;
+async function loadSelectedReadme(force=false,repository=null){
+ const selected=currentCityModel().allProjects.find(p=>repository?p.repo?.full_name===repository:p.id===citySelection);if(!selected?.repo)return;
  const fullName=selected.repo.full_name,username=state.username;gh.readmes??={};
  if(!force&&gh.readmes[fullName]?.status==='loading')return;
  const cached=!force&&readmeLoader.peek(fullName);
@@ -153,31 +146,25 @@ async function loadSelectedReadme(force=false){
 }
 
 function bindCityControls(){
- const previousStop=$('#city-tour-prev');if(previousStop)previousStop.onclick=()=>advanceCityTour(-1);
- const nextStop=$('#city-tour-next');if(nextStop)nextStop.onclick=()=>advanceCityTour(1);
- const tourMode=$('#city-tour-mode');if(tourMode)tourMode.onclick=()=>{cityTourMode=!cityTourMode;updateCityUI();};
- const home=$('#city-home');if(home)home.onclick=()=>cityScene?.focus('campus');
- const messenger=$('#city-messenger');if(messenger)messenger.onclick=()=>openMail(latestMail,true);
  const summary=$('#city-summary');if(summary)summary.onclick=()=>{cityView='summary';render();};
  const explore=$('#city-explore');if(explore)explore.onclick=()=>{cityView='city';render();};
- document.querySelectorAll('[data-city-select]').forEach(button=>button.onclick=()=>selectCity(button.dataset.citySelect));
- const picker=$('#city-project-picker');if(picker)picker.onchange=()=>{if(picker.value)selectCity(picker.value);};
- const previous=$('#city-islands-prev');if(previous)previous.onclick=()=>{cityProjectPage=Math.max(0,cityProjectPage-1);citySelection='study';cityResetNext=true;render();};
- const next=$('#city-islands-next');if(next)next.onclick=()=>{cityProjectPage=Math.min(currentCityModel().projectPages-1,cityProjectPage+1);citySelection='study';cityResetNext=true;render();};
- for(const id of ['#city-close-details','#city-toggle-details']){const button=$(id);if(button)button.onclick=()=>{cityDetails=id==='#city-close-details'?false:!cityDetails;updateCityUI();};}
- document.querySelectorAll('[data-readme-refresh]').forEach(button=>button.onclick=()=>void loadSelectedReadme(true));
- const reset=$('#city-reset');if(reset)reset.onclick=()=>{cityScene?.reset();cityCamera=null;cityFocus=null;};
- const motion=$('#city-motion');if(motion)motion.onclick=()=>{cityAnimate=!cityAnimate;render();};
+ const mail=$('#journey-mail');if(mail)mail.onclick=()=>openMail(latestMail);
+ const motion=$('#journey-motion');if(motion){motion.textContent=cityAnimate?'Pause scenery':'Animate scenery';motion.setAttribute('aria-pressed',String(cityAnimate));motion.onclick=()=>{cityAnimate=!cityAnimate;cityScene?.setMotion(cityAnimate);bindCityControls();};}
+ document.querySelectorAll('[data-readme-load]').forEach(d=>d.ontoggle=()=>{if(d.open)void loadSelectedReadme(false,d.dataset.readmeLoad);});
+ document.querySelectorAll('[data-readme-refresh]').forEach(b=>b.onclick=()=>void loadSelectedReadme(true,b.dataset.readmeRefresh));
+ document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.onclick=e=>{e.preventDefault();const chapter=document.querySelector(`[data-chapter-index="${link.dataset.chapterJump}"]`);if(!chapter)return;const rect=chapter.getBoundingClientRect();window.scrollTo({top:window.scrollY+rect.top+rect.height/2-window.innerHeight/2,behavior:'instant'});});
+}
+function bindPageJourney(scene){
+ let frame=0,active=-1;
+ const chapters=[...document.querySelectorAll('[data-chapter-index]')];
+ function measure(){frame=0;if(!chapters.length)return;const anchors=chapters.map(c=>{const r=c.getBoundingClientRect();return r.top+window.scrollY+r.height/2;});const progress=chapterProgress(anchors,window.scrollY+window.innerHeight/2);cityJourneyProgress=progress;scene.setProgress(progress);const index=Math.round(progress);if(index!==active){active=index;const b=currentCityModel().chapters[index];citySelection=b.id;const caption=$('#journey-current');if(caption)caption.textContent=b.title;chapters.forEach((c,i)=>c.classList.toggle('is-current',i===index));document.querySelectorAll('[data-chapter-jump]').forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');});}}
+ function schedule(){if(!frame)frame=requestAnimationFrame(measure);}
+ window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);measure();
+ return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
 }
 function bindCity(){
- bindCityControls();
- const canvas=$('#city-canvas');if(!canvas?.isConnected)return;
- const generation=cityGeneration;
- import('/city.js').then(({mountCity})=>{
-  if(generation!==cityGeneration||!canvas.isConnected)return;
-  const model=currentCityModel();citySignature=citySceneKey(model,document.documentElement?.dataset.theme);
-  cityScene=mountCity({canvas,model,selection:citySelection,tourMode:cityTourMode,onTourStep:advanceCityTour,onSelect:id=>id==='messenger'?openMail(latestMail,true):selectCity(id,true),animate:cityAnimate,cameraState:cityCamera,focusId:cityFocus});cityFocus=null;
- }).catch(()=>{if(generation===cityGeneration){const fallback=$('#city-fallback');if(fallback)fallback.hidden=false;canvas.hidden=true;}});
+ bindCityControls();const canvas=$('#city-canvas');if(!canvas?.isConnected)return;const generation=cityGeneration;
+ import('/city.js').then(({mountCity})=>{if(generation!==cityGeneration||!canvas.isConnected)return;const model=currentCityModel();citySignature=citySceneKey(model,document.documentElement?.dataset.theme);cityScene=mountCity({canvas,model,selection:citySelection,animate:cityAnimate});cityScrollCleanup=bindPageJourney(cityScene);}).catch(()=>{if(generation===cityGeneration){const fallback=$('#city-fallback');if(fallback)fallback.hidden=false;canvas.hidden=true;}});
 }
 function bind(){bindTimer();bindCity();bindConnections();document.querySelectorAll('[data-week-day]').forEach(b=>b.onclick=()=>{selectedWeekDay=b.dataset.weekDay;render();document.querySelector(`[data-week-day="${selectedWeekDay}"]`)?.focus();});document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>b.dataset.action==='refresh'?loadGitHub():b.dataset.action==='plan'?(location.hash='plan'):modal(b.dataset.action));document.querySelectorAll('[data-task]').forEach(c=>c.onchange=()=>{state.tasks.find(t=>t.id===c.dataset.task).done=c.checked;save();render()});for(let kind of ['task','session','project'])document.querySelectorAll(`[data-delete-${kind}]`).forEach(b=>b.onclick=()=>{if(kind==='session'&&timer.owns(b.dataset.deleteSession))return toast('Stop the timer before deleting its session.');let prop=kind==='task'?'tasks':kind==='session'?'sessions':'projects';state[prop]=state[prop].filter(x=>x.id!==b.dataset['delete'+kind[0].toUpperCase()+kind.slice(1)]);save();render();toast('Removed')});document.querySelectorAll('[data-status]').forEach(s=>s.onchange=()=>{state.projects.find(p=>p.id===s.dataset.status).status=s.value;save();toast('Project updated')});document.querySelectorAll('[data-edit-project]').forEach(b=>b.onclick=()=>modal('project',b.dataset.editProject));if($('#save-goal'))$('#save-goal').onclick=()=>{let n=Number($('#goal').value);if(n<1||n>100||!Number.isFinite(n))return toast('Choose a goal between 1 and 100 hours.');state.goal=n;save();render();toast('Goal updated')};if($('#review-form'))$('#review-form').onsubmit=e=>{e.preventDefault();state.reviews[weekStart()]=Object.fromEntries(new FormData(e.target));save();toast('Reflection saved')};}
 async function loadWeeklyCommits(username){

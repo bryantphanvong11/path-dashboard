@@ -43,8 +43,8 @@ test('every visible project has a separate island and every project is reachable
  assert.equal(first.projectsTotal,9);assert.equal(first.projectPages,2);
  const islands=first.buildings.filter(b=>b.island);assert.equal(islands.length,6);assert.equal(new Set(islands.map(b=>`${b.x},${b.z}`)).size,6);
  assert.ok(islands.every(b=>Math.abs(b.x)>30));assert.equal(second.buildings.filter(b=>b.island).length,3);
- const html=renderCityOverview(first,islands[0].id);assert.ok(html.indexOf('class="city-inspector')>html.indexOf('class="city-viewport'));
- assert.ok(html.includes('README intelligence'));assert.ok(html.includes('Repo-8'));assert.ok(html.includes('id="city-toggle-details"'));
+ const html=renderCityOverview(first,islands[0].id);assert.ok(html.indexOf('class="journey-chapters')>html.indexOf('class="city-viewport'));
+ assert.ok(html.includes('README intelligence'));assert.ok(html.includes('Repo-8'));assert.ok(html.includes('data-chapter-index'));
 });
 test('untrusted README text stays escaped and does not become active markup',()=>{
  const info=analyzeRepository(repo,{status:'ready',text:'## Features\n- <img src=x onerror=alert(1)>Safe\n- [x] **Done**'},now);

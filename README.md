@@ -216,8 +216,8 @@ reduced motion, high contrast, and browsers without backdrop blur have readable 
 The current week's daily study towers run Monday through Sunday from left to right in
 View all islands and Study campus views. Tower height comes only from recorded study
 seconds; completing a priority does not create study time. The main island contains study,
-goal, calendar, and reflection landmarks. GitHub activity has a separate island, and projects
-retain their individual islands, statuses, public README insights, and pagination.
+goal, calendar, and reflection landmarks. GitHub activity has a separate island. Active work,
+ideas and shipped projects have dedicated collection islands with expandable repository/README details.
 Cars and people are decorative. Animate city turns on bounded traffic/pedestrian motion;
 it never spins the camera. Motion pauses offscreen or when the tab is hidden. GPU rendering
 caps pixel density at 2x and batches repeated geometry. SVG is a simpler fallback.
@@ -248,8 +248,8 @@ implemented. Add an assignment as a priority or put it on your primary Google Ca
 
 Gmail uses `gmail.readonly` to list up to five unread inbox messages and fetch metadata,
 including sender, subject, and short snippet. It refreshes every two minutes while visible.
-A new message places a messenger on the campus promenade. Select the messenger or its
-notification to move the camera closer and open the snippet. Full email content opens in Gmail.
+A new message adds a Mail update button to the weekly HUD. Open it or a message in Connections
+to read its snippet. The camera remains controlled by page scrolling. Full email content opens in Gmail.
 Mail is never sent, deleted, archived, or marked read by Path. These are periodic refreshes,
 not background push notifications; a closed or hidden tab does not poll.
 
@@ -267,21 +267,28 @@ Implementation references:
 - [Gmail message metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get)
 
 
-### Guided map tour and contrast update
+### Native page-scroll journey
 
-The map opens in Guided tour mode. Scroll inside the scene to move one landmark at a time:
-Learning tower, Monday–Sunday study towers, goals, calendar, reflection, GitHub, then all project
-islands. Each stop moves the camera and updates the stats panel. Trackpad momentum is gated
-so one gesture does not skip many stops. At the beginning/end, outward scrolling returns to the
-page. The inspector keeps its own normal scrolling. Previous/Next buttons and arrow/Page keys
-on the map offer the same navigation; touch swipes work in Guided mode.
+The overview is a sticky 3D scene with normal page-scrolling chapter cards. Its order is:
+weekly study, Monday–Sunday study breakdown, GitHub commits, active projects, ideas, shipped
+projects, upcoming assignments, and goals. Completed means Shipped; archived or undeclared
+repositories are not counted as completed.
 
-Free explore restores drag-to-orbit and scroll/pinch zoom. Neither mode recreates the renderer
-when selecting a building, toggling the inspector, or opening/updating README text when the
-scene geometry is unchanged. Real geometry changes, project-page changes, route changes, and
-theme switches may rebuild the scene. Unchanged cloud refreshes preserve the map and camera.
+The camera position is calculated directly from the page's current scroll position. There is
+no wheel capture, gesture threshold/cooldown, scroll snapping, free-orbit mode, or queued camera
+flight. Reverse page scrolling and the camera retraces the same curve immediately. Desktop rail
+links jump to chapter anchors. Cards remain normal, accessible document content even if 3D fails.
+Project collections expand to show the existing public README/status/suggestion information.
 
-The revised palette uses navy/slate text, bright reading surfaces, stronger borders, teal/blue
-accents, dark roads and water, and distinct white façades. Automated token checks cover primary,
-secondary, and accent text on the main glass surfaces in both appearances (at least 4.5:1).
+On GPUs, locally generated terrain/stone/asphalt grain and bump maps give surfaces detail;
+roughness distinguishes glazing from stone. A directional light casts PCF soft shadows with a
+bounded 1024px mobile / 2048px desktop map. Repeated geometry is instanced, pixel density is capped
+at 2x, and offscreen/hidden scenes pause. Reduced-motion mode snaps to the nearest chapter pose
+instead of interpolating between camera positions. Scenery animation is optional.
+
+The SVG fallback keeps the chapter journey and detailed geometry but cannot reproduce GPU bump
+textures or shadow maps. Actual Safari/GPU appearance still needs a real-device check.
+
+Navy/slate text, strong reading surfaces and teal/blue accents remain. Automated token checks
+cover primary, secondary and accent text on main glass surfaces (at least 4.5:1 in both appearances).
 This is a focused color check, not a complete accessibility audit.

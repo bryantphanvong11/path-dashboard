@@ -34,7 +34,8 @@ Suggested opening message:
   This assistant did not deploy; Wrangler here is unauthenticated.
 - New update: glass appearance, detailed study campus, and optional Google connections implemented on `liquid-glass-world`.
 - This update is under review; it is not merged or deployed. Production still has the previous design.
-- Contrast/click/tour fixes are included on the same branch: persistent scene selection and a guided scroll tour.
+- Latest direction: the interactive map and gesture-based tour are replaced by a native page-scroll 3D journey.
+- Keep the detailed towers; order is weekly study, daily study, GitHub, active projects, ideas, shipped projects, assignments, goals.
 - Next action: pull the updated branch for review, then complete real-device/Google OAuth checks before rollout.
 - Documentation commits after the feature merge do not change application behavior.
 
@@ -258,6 +259,44 @@ State: fixes committed and pushed to the existing review branch in b7607a7555d7a
 not merged or deployed. GitHub Actions run 46235874619 passed (51 tests, CSS formatting, production build). No SQL, auth, dependencies, or private
 progress/service data changed.
 
+## Native page-scroll journey — November 28, 2026
+
+Bryant requested replacing the interactive map, retaining detailed 3D towers and using normal
+page scrolling. He confirmed the sequence and that previous/completed projects means Shipped.
+This section supersedes the earlier free-explore/gesture-gated map behavior.
+
+Implemented:
+- One sticky 3D scene and normal-flow chapter cards: weekly study; seven daily towers;
+  GitHub commits; active projects; ideas; completed/Shipped; upcoming assignments; goals.
+- Removed OrbitControls, building picking, internal wheel capture, cooldowns, queued flights,
+  map pagination controls and free-explore/tour mode switches from the overview.
+- Passive page scroll observations map the current document position directly to camera poses.
+  Reversing scroll retraces the exact curve, without waiting for a previous transition.
+- Three bounded project collection islands replace per-repository scenery. All matching projects
+  remain available as expandable rows with the existing public README/status/suggestion details.
+  Archived and undeclared repositories are not counted as completed; all repos remain on GitHub view.
+- Page/chapter rendering remains readable without 3D. Summary view and other pages are retained.
+- Added procedural terrain, stone/façade and asphalt textures/bump maps, glazing roughness,
+  and GPU directional soft shadows (1024 mobile / 2048 desktop). No external image assets or API cost.
+- Instancing, 2x density cap, offscreen pause and optional scenery motion remain. Reduced motion
+  selects the nearest chapter pose. Material/texture/shadow resources are disposed on unmount.
+- Mail previews remain on Connections and an optional HUD button; page scrolling owns the camera.
+
+Validation:
+- 52 tests pass, including chapter order, Shipped-only completion, immediate reverse mapping,
+  exact camera-curve retracing, stable scene refresh, HTML escaping, existing timer/offline sync,
+  actual Postgres/RLS and color token contrast checks. CSS formatting/build/diff checks pass.
+- Browser QA used clearly labeled synthetic data. Forward scroll moved from weekly to Monday;
+  immediate reverse scroll returned to weekly, with the same scene instance. Sticky stage stayed
+  pinned; chapter links selected GitHub and Shipped correctly. No TypeError on route cleanup.
+- Light/dark layouts and a 390px iframe were checked. Mobile scrolling reversed immediately;
+  no horizontal document overflow was observed.
+- Browser WebGL is disabled: GPU texture/shadow settings are implemented but not visually verified.
+  Actual Safari/Mac/iPhone GPU rendering and Google OAuth remain outstanding checks.
+
+State: locally implemented and validated on `liquid-glass-world`, ready to update draft PR #3.
+Not merged or deployed. No SQL, auth, dependency, or private progress/service-data changes.
+
 ## Safe update and deployment workflow
 
 From the Path-Standalone project folder on Bryant's Mac, first inspect local changes:
@@ -301,7 +340,8 @@ Ordinary UI changes do not require rerunning database setup SQL.
 | public/study-timer.mjs | Timer lifecycle, elapsed time, midnight splitting |
 | public/weekly-overview.mjs | Week boundaries, totals, and motivational prompts |
 | public/overview.mjs | Weekly Summary view and city view entry |
-| public/city-tour.mjs | Ordered map tour, trackpad gating, and stable scene keys |
+| public/city-tour.mjs | Page-scroll position, reversible camera interpolation, and stable scene keys |
+| public/city-journey.mjs | Chapter/collection model and native page-scroll presentation |
 | public/city-model.mjs | Data-to-building/island mapping and map UI markup |
 | public/github-projects.mjs | Public repository matching, README fetch/cache/parser, suggestions |
 | public/project-inspector.mjs | Project island information, sources, and status labels |
