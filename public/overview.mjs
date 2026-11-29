@@ -8,7 +8,7 @@ const eventLabel=event=>({PushEvent:'Pushed code',PullRequestEvent:'Pull request
 const repoURL=name=>'https://github.com/'+String(name||'').split('/').map(encodeURIComponent).join('/');
 const commitURL=item=>/^https:\/\/github\.com\//.test(item.html_url||'')?item.html_url:repoURL(item.repository?.full_name);
 
-export function renderOverview({state,gh,commitFeed,selectedDay=localDay(),name='Builder',now=new Date()}) {
+export function renderOverview({state,gh,commitFeed,selectedDay,name='Builder',now=new Date()}) {
   const week=summarizeWeek(state,gh.status==='ready'?gh.events:[],commitFeed.status==='ready'?commitFeed.items:[],now);
   const selected=week.days.find(d=>d.key===selectedDay)||week.days.find(d=>d.today)||week.days[0];
   const sunday=week.days[6].date;
