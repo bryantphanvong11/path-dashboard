@@ -1143,3 +1143,349 @@ textarea::placeholder {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
 }
+
+/* Overview is a weekly summary; study controls live in My study plan. */
+.weekly-overview {
+  --week-accent: #85d9d4;
+}
+.week-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.week-heading .secondary {
+  flex-shrink: 0;
+  font-size: 14px;
+}
+.week-hero-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 28px;
+  margin-bottom: 32px;
+}
+.week-momentum {
+  padding: 28px;
+  border: 1px solid #51426a;
+  border-radius: 14px;
+  background: linear-gradient(125deg, #312743, #1c2831);
+}
+.week-duration {
+  font-size: clamp(2.2rem, 5vw, 3.8rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  margin-top: 16px;
+}
+.week-momentum p {
+  color: #c1b8d2;
+  font-size: 14px;
+}
+.weekly-overview progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #373344;
+  accent-color: var(--week-accent);
+}
+.weekly-overview progress::-webkit-progress-bar {
+  background: #373344;
+  border-radius: 8px;
+}
+.weekly-overview progress::-webkit-progress-value {
+  background: var(--week-accent);
+  border-radius: 8px;
+}
+.weekly-overview progress::-moz-progress-bar {
+  background: var(--week-accent);
+}
+.week-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 14px;
+  color: #bfb5d0;
+  margin-top: 22px;
+}
+.week-summary-line b {
+  color: #f0eafa;
+}
+.week-quote {
+  padding: 26px 12px 18px;
+  align-self: center;
+}
+.week-quote blockquote {
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  line-height: 1.4;
+  margin: 20px 0;
+  color: #e4d9f6;
+}
+.week-quote p {
+  font-size: 14px;
+  color: #aca3bd;
+}
+.week-calendar {
+  border-top: 1px solid var(--line);
+  padding: 26px 0 0;
+  margin-bottom: 32px;
+}
+.week-caption {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #aaa4bb;
+}
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  position: relative;
+  min-width: 0;
+  padding: 16px 12px;
+  background: #1a1b27;
+  color: var(--ink);
+  border: 1px solid #343344;
+  border-radius: 10px;
+  text-align: left;
+}
+.week-day:hover {
+  border-color: #9782c5;
+}
+.week-day.is-selected {
+  background: #302743;
+  border-color: #bea7ff;
+  box-shadow: inset 0 0 0 1px #bea7ff;
+}
+.week-day.is-today .week-day-number {
+  color: var(--week-accent);
+}
+.week-day-name {
+  font-size: 14px;
+  color: #c1b7d1;
+}
+.week-day-number {
+  font-size: 26px;
+  font-weight: 600;
+}
+.week-day-time {
+  font-size: 14px;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+.week-day-meta {
+  font-size: 12px;
+  color: #b3a8c3;
+}
+.week-today-label {
+  font-size: 11px;
+  color: var(--week-accent);
+}
+.week-day-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  padding: 24px;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #191a25;
+}
+.weekly-overview h3 {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.weekly-overview ul {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0;
+}
+.week-priorities li {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 9px 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.week-task-state {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #c2b5d7;
+  background: #302b3f;
+}
+.week-task-state.is-done {
+  color: #8ae5dc;
+  background: #153e40;
+}
+.week-session-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.week-session-list b {
+  flex-shrink: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--week-accent);
+}
+.week-empty {
+  color: #aca5bc;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+.week-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.week-github {
+  background: #1b1c28;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 26px;
+}
+.week-github-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 20px 0 24px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.week-github-counts strong {
+  display: block;
+  font-size: 30px;
+  color: var(--week-accent);
+}
+.week-github-counts span {
+  font-size: 13px;
+  color: #b3a8c3;
+}
+.week-commit-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.week-commit-list a {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d7c5ff;
+  overflow-wrap: anywhere;
+}
+.week-commit-list span {
+  display: block;
+  font-size: 12px;
+  color: #aaa3bc;
+  margin-top: 7px;
+}
+.week-event-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.week-event-list a {
+  font-size: 12px;
+  color: #b5a4cf;
+  overflow-wrap: anywhere;
+}
+.week-roundup {
+  display: grid;
+  gap: 26px;
+}
+.week-focus,
+.week-projects {
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.week-topic-list li {
+  margin: 20px 0;
+}
+.week-topic-list li div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.week-topic-list b {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--week-accent);
+}
+.week-projects article {
+  border-left: 2px solid #7f69aa;
+  padding-left: 14px;
+  margin-top: 20px;
+}
+.week-projects article p,
+.week-reflection p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #b9afc9;
+}
+.weekly-overview .text-button {
+  display: inline-block;
+  font-size: 14px;
+  padding: 6px 0;
+}
+@media (max-width: 1100px) {
+  .week-hero-grid,
+  .week-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+  .week-quote {
+    padding: 0 6px 10px;
+  }
+  .week-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .week-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .week-heading .sub {
+    max-width: none;
+  }
+  .week-hero-grid {
+    gap: 20px;
+  }
+  .week-momentum,
+  .week-github {
+    padding: 20px;
+  }
+  .week-days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .week-day-detail {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 18px;
+  }
+  .week-calendar > .card-title {
+    align-items: start;
+    flex-direction: column;
+  }
+}
