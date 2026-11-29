@@ -254,8 +254,8 @@ Validation:
 - Browser GPU support is still disabled; this verified the SVG path. Actual Safari/GPU behavior
   on Bryant's Mac/iPhone still needs confirmation, as does Google OAuth configuration.
 
-State: fixes validated locally and saved to the existing review branch; not merged or deployed.
-CI for this revision is recorded after the branch update. No SQL, auth, dependencies, or private
+State: fixes committed and pushed to the existing review branch in b7607a7555d7a9b4d2a12733f9b1282702a3b52b;
+not merged or deployed. GitHub Actions run 46235874619 was in progress at this checkpoint. No SQL, auth, dependencies, or private
 progress/service data changed.
 
 ## Safe update and deployment workflow
