@@ -34,7 +34,8 @@ Suggested opening message:
   This assistant did not deploy; Wrangler here is unauthenticated.
 - New update: glass appearance, detailed study campus, and optional Google connections implemented on `liquid-glass-world`.
 - This update is under review; it is not merged or deployed. Production still has the previous design.
-- Next action: review the update, complete real-device and Google OAuth checks, then merge/deploy when authorized.
+- Contrast/click/tour fixes are included on the same branch: persistent scene selection and a guided scroll tour.
+- Next action: pull the updated branch for review, then complete real-device/Google OAuth checks before rollout.
 - Documentation commits after the feature merge do not change application behavior.
 
 ## Goal and working preferences
@@ -219,6 +220,44 @@ Not merged, not deployed, and not live-verified. Production remains at the earli
 Next: review the draft, test the GPU scene on Mac/iPhone, configure/test optional Google access,
 and merge/deploy the approved update using the existing Worker.
 
+## Contrast, selection stability, and guided tour — November 28, 2026
+
+Bryant reported poor contrast and a map glitch on every building click while reviewing locally.
+The source confirmed selection called render(), which disposed the renderer/context and rebuilt
+all geometry. Recreating it for selection and README text updates was unnecessary.
+
+Changes on `liquid-glass-world` / draft PR #3:
+- Navy/slate and teal palette with stronger text, borders, reading surfaces, roads and façades.
+- Keep the live canvas/renderer when only selection, inspector visibility, motion mode, unchanged
+  cloud data, or README/stat text changes. Update the halo, panel, and camera through scene methods.
+- Do not move page focus to the inspector during a camera flight. Keep camera framing stable when
+  toggling details, and do not resize the drawing buffer unless canvas dimensions actually change.
+- Guided tour is the default: study tower, Monday–Sunday, goals, calendar, reflection, GitHub,
+  then every project (project pages switch only when required). Each stop flies to its landmark
+  and displays its stats. Previous/Next, arrow/Page keys, and vertical touch swipes also work.
+- A wheel accumulator gates trackpad momentum. Outward scrolling at tour boundaries passes to
+  the page. The inspector scrolls independently. Free explore restores orbit/pan/scroll zoom.
+- Scene rebuilds remain appropriate for real geometry/project-page/theme/route changes.
+- Added city-tour.mjs for stop ordering, wheel gating, and the geometry-only scene key.
+
+Validation:
+- 51 tests pass, including scene reuse on repeated selection and unchanged cloud refresh,
+  chronological/bounded tour steps, trackpad inertia, and text contrast token checks.
+- Token tests verify primary/secondary/link colors against main glass surfaces in both palettes
+  at >=4.5:1. This is not a full-page accessibility audit.
+- Production build, CSS formatting and diff whitespace checks pass.
+- Browser QA used the separate synthetic-data preview. Repeated Next clicks, actual scene-building
+  picking, wheel scrolling, keyboard stepping, inspector hide/show, reset, and project selection
+  retained the same scene instance. No TypeError was observed in that path.
+- Verified light/dark appearances and 390px mobile layout; no horizontal page overflow. Mobile
+  framing lifts the selected building above its stats panel. Inspector toggles keep framing stable.
+- Browser GPU support is still disabled; this verified the SVG path. Actual Safari/GPU behavior
+  on Bryant's Mac/iPhone still needs confirmation, as does Google OAuth configuration.
+
+State: fixes validated locally and saved to the existing review branch; not merged or deployed.
+CI for this revision is recorded after the branch update. No SQL, auth, dependencies, or private
+progress/service data changed.
+
 ## Safe update and deployment workflow
 
 From the Path-Standalone project folder on Bryant's Mac, first inspect local changes:
@@ -262,6 +301,7 @@ Ordinary UI changes do not require rerunning database setup SQL.
 | public/study-timer.mjs | Timer lifecycle, elapsed time, midnight splitting |
 | public/weekly-overview.mjs | Week boundaries, totals, and motivational prompts |
 | public/overview.mjs | Weekly Summary view and city view entry |
+| public/city-tour.mjs | Ordered map tour, trackpad gating, and stable scene keys |
 | public/city-model.mjs | Data-to-building/island mapping and map UI markup |
 | public/github-projects.mjs | Public repository matching, README fetch/cache/parser, suggestions |
 | public/project-inspector.mjs | Project island information, sources, and status labels |

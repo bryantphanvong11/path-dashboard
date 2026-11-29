@@ -265,3 +265,23 @@ Implementation references:
 - [Google's browser token model](https://developers.google.com/identity/oauth2/web/guides/use-token-model)
 - [Calendar events list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
 - [Gmail message metadata](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get)
+
+
+### Guided map tour and contrast update
+
+The map opens in Guided tour mode. Scroll inside the scene to move one landmark at a time:
+Learning tower, Monday–Sunday study towers, goals, calendar, reflection, GitHub, then all project
+islands. Each stop moves the camera and updates the stats panel. Trackpad momentum is gated
+so one gesture does not skip many stops. At the beginning/end, outward scrolling returns to the
+page. The inspector keeps its own normal scrolling. Previous/Next buttons and arrow/Page keys
+on the map offer the same navigation; touch swipes work in Guided mode.
+
+Free explore restores drag-to-orbit and scroll/pinch zoom. Neither mode recreates the renderer
+when selecting a building, toggling the inspector, or opening/updating README text when the
+scene geometry is unchanged. Real geometry changes, project-page changes, route changes, and
+theme switches may rebuild the scene. Unchanged cloud refreshes preserve the map and camera.
+
+The revised palette uses navy/slate text, bright reading surfaces, stronger borders, teal/blue
+accents, dark roads and water, and distinct white façades. Automated token checks cover primary,
+secondary, and accent text on the main glass surfaces in both appearances (at least 4.5:1).
+This is a focused color check, not a complete accessibility audit.

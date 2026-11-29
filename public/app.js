@@ -1,3 +1,4 @@
+import {citySceneKey,nextTourStop} from '/city-tour.mjs';
 import {createConnections,renderConnections,agendaView} from '/connections.mjs';
 import {createReadmeLoader} from '/github-projects.mjs';
 import {authFetch,viewer} from '/auth.js';
@@ -5,7 +6,7 @@ import {diff,applyOps,validState} from '/progress.mjs';
 import {createStudyTimer,formatDuration,sessionSeconds} from '/study-timer.mjs';
 import {renderOverview} from '/overview.mjs';
 import {weekBounds} from '/weekly-overview.mjs';
-import {buildCityModel} from '/city-model.mjs';
+import {buildCityModel,renderCityOverview} from '/city-model.mjs';
 const $=s=>document.querySelector(s),key='path-bryant-v1';
 const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const shift=(n,base=new Date())=>{let d=new Date(base);d.setDate(d.getDate()+n);return d};
@@ -36,6 +37,7 @@ pending.push(...diff(current,merged));persist();localStorage.setItem(`path-migra
 setRemote(data);ready=true;$('#app').inert=false;$('#sync-banner').hidden=true;render();syncLabel(pending.length?'Saving device progress…':'Synced across devices');void loadGitHub();if(pending.length)void flush();
 }catch(e){syncLabel('Cloud connection needed',true);showBanner(e.message+' Reconnect to load your progress. Your existing device data has not been changed.',true);$('#app').inert=true}}
 const readmeLoader=createReadmeLoader({storage:localStorage,fetcher:fetch});
+let citySignature=null,cityTourMode=true;
 let cityProjectPage=0,cityDetails=true,cityFocus=null,cityResetNext=false;
 let cityView='city',citySelection='study',cityAnimate=false,cityScene=null,cityCamera=null,cityGeneration=0;
 let selectedWeekDay=day();
@@ -109,7 +111,10 @@ function taskCard(){let t=todayTasks(),d=t.filter(x=>x.done).length;return `<sec
 function chart(){let mon=new Date(weekStart()+'T12:00:00');return `<section class="card"><div class="card-title"><h2>Your weekly rhythm</h2><span class="pill">THIS WEEK</span></div><p class="hint">Show up. Put in the time. Build momentum.</p><div class="chart">${Array.from({length:7},(_,i)=>{let dt=day(shift(i,mon)),m=state.sessions.filter(s=>s.date===dt).reduce((a,s)=>a+s.minutes,0),max=Math.max(120,...Array.from({length:7},(_,j)=>state.sessions.filter(s=>s.date===day(shift(j,mon))).reduce((a,s)=>a+s.minutes,0)));return `<div class="bar-group" title="${dt}: ${formatDuration(Math.round(m*60))}"><div class="bar ${dt===day()?'today':''}" style="height:${Math.max(3,m/max*110)}px"></div><small>${['M','T','W','T','F','S','S'][i]}</small></div>`}).join('')}</div><div class="chart-legend"><b>${formatDuration(Math.round(totalMinutes()*60))}</b> invested in your future this week</div></section>`}
 function projectRows(){return state.projects.slice(0,3).map((p,i)=>`<div class="project-row"><div class="project-icon">${['◎','⌁','⌘'][i%3]}</div><div class="project-body"><h3>${esc(p.title)}</h3><p>${esc(p.tags)}</p></div><span class="pill ${p.status==='Building'?'green':p.status==='Shipped'?'gold':''}">${esc(p.status)}</span></div>`).join('')}
 function gitCard(){let days=Array.from({length:140},(_,i)=>day(shift(i-139))),counts={};gh.events.forEach(e=>{let d=e.created_at.slice(0,10);counts[d]=(counts[d]||0)+1});return `<section class="card"><div class="card-title"><h2>Keep shipping</h2><a class="text-button" href="#github">View GitHub</a></div><p class="hint">${gh.status==='ready'?'Public activity · @'+esc(state.username):gh.status==='loading'?'Connecting to GitHub…':'GitHub unavailable · try refreshing'}</p><div class="heatmap">${days.map(d=>`<i title="${d}: ${counts[d]||0} public events" class="${counts[d]?'level'+Math.min(3,counts[d]):''}"></i>`).join('')}</div><div class="split-footer"><span>Last 20 weeks · recent events only</span><span>Less ░ ▒ ▓ More</span></div><p class="hint" style="margin-bottom:0">${gh.status==='ready'?`${gh.events.length} recent public events · ${gh.repos.length} repositories loaded`:'Your progress never depends on a perfect commit streak.'}</p></section>`}
-function render(){clearTimeout(mailPreviewTimeout);releaseCity();if(cityResetNext){cityCamera=null;cityResetNext=false;}page=location.hash.slice(1)||'overview';if(!['overview','plan','projects','github','review','connections'].includes(page))page='overview';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));$('#crumb').textContent=({overview:'OVERVIEW',plan:'STUDY PLAN',projects:'PROJECT LAB',github:'GITHUB ACTIVITY',review:'WEEKLY REFLECTION',connections:'CONNECTIONS'})[page];let html='';if(page==='overview')html=renderOverview({state,gh,commitFeed,selectedDay:selectedWeekDay,name:viewer?.name||'Builder',cityMode:cityView==='city',citySelection,cityAnimate,cityProjectPage,cityDetails,connections:connections.state,mailNotice:Boolean(latestMail)});
+function render(){
+ const route=location.hash.slice(1)||'overview';
+ if(route==='overview'&&cityView==='city'&&cityScene&&!cityResetNext){const model=currentCityModel();if(citySignature===citySceneKey(model,document.documentElement?.dataset.theme)){updateCityUI(model);return;}}
+ clearTimeout(mailPreviewTimeout);releaseCity();if(cityResetNext){cityCamera=null;cityResetNext=false;}page=location.hash.slice(1)||'overview';if(!['overview','plan','projects','github','review','connections'].includes(page))page='overview';document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));$('#crumb').textContent=({overview:'OVERVIEW',plan:'STUDY PLAN',projects:'PROJECT LAB',github:'GITHUB ACTIVITY',review:'WEEKLY REFLECTION',connections:'CONNECTIONS'})[page];let html='';if(page==='overview')html=renderOverview({state,gh,commitFeed,selectedDay:selectedWeekDay,name:viewer?.name||'Builder',cityMode:cityView==='city',citySelection,cityAnimate,cityProjectPage,cityDetails,connections:connections.state,mailNotice:Boolean(latestMail),cityTourMode});
 if(page==='connections')html=renderConnections(connections);
 if(page==='plan')html=intro('Make space for <em>progress.</em>','Plan your priorities and record the work that moves you forward.','Add priority','task')+timerCard()+stats()+`<section class="card"><div class="card-title"><h2>Coming up</h2><a class="text-button" href="#connections">Connections</a></div>${agendaView(connections.state,state.tasks)}</section>`+`<div class="grid"><div>${taskCard()}<section class="card"><h2>All priorities</h2><p class="hint">Past and upcoming tasks, sorted by date.</p>${tasks([...state.tasks].sort((a,b)=>b.date.localeCompare(a.date)))}</section></div><div>${chart()}<section class="card"><h2>Weekly study goal</h2><p class="hint">Choose a pace that fits school, work, and life.</p><div class="goal-controls"><input type="number" min="1" max="100" id="goal" value="${state.goal}" aria-label="Weekly goal in hours"><span>hours per week</span><button class="text-button" id="save-goal">Save</button></div></section><section class="card"><div class="card-title"><h2>Study log</h2><button class="text-button" data-action="session">Open timer</button></div>${[...state.sessions].reverse().slice(0,20).map(s=>`<div class="task"><div class="task-body"><div class="task-title">${esc(s.topic)}</div><div class="task-meta">${esc(s.date)} · ${formatDuration(sessionSeconds(s))}</div></div><button class="icon-button" data-delete-session="${s.id}" aria-label="Delete study session">×</button></div>`).join('')||'<p class="empty">Start your first timer. Every second counts.</p>'}</section></div></div>`;
 if(page==='projects')html=intro('Good ideas. <em>Real things.</em>','Capture the spark, choose the next step, and ship something useful.','New project','project')+`<div class="board">${['Ideas','Building','Shipped'].map(status=>`<section><div class="column-title">${status} · ${state.projects.filter(p=>p.status===status).length}</div>${state.projects.filter(p=>p.status===status).map(p=>`<article class="project-card"><div class="card-title"><h2>${esc(p.title)}</h2><button class="icon-button" data-edit-project="${p.id}" aria-label="Edit ${esc(p.title)}">✎</button></div><p>${esc(p.description)}</p><span class="pill">${esc(p.tags)}</span><p><b>Next step</b><br>${esc(p.next)||'Choose one small next step.'}</p><select aria-label="Status for ${esc(p.title)}" data-status="${p.id}">${['Ideas','Building','Shipped'].map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select><button class="text-button" data-delete-project="${p.id}">Delete project</button></article>`).join('')||'<div class="empty">Room for what comes next.</div>'}</section>`).join('')}</div>`;
@@ -119,9 +124,22 @@ function field(name,label,value='',type='text'){return `<label class="field">${l
 function modal(kind,id){if(kind==='session'){if(page!=='plan'){location.hash='plan';return;}document.querySelector('#study-timer')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector(timer.running?'#timer-stop':'#timer-topic')?.focus();return;}let p=state.projects.find(p=>p.id===id);$('#modal-title').textContent=({task:'Add a priority',session:'Log study time',project:p?'Edit project':'A new idea',github:'GitHub profile'})[kind];$('#fields').innerHTML=kind==='task'?field('title','What will you work on?')+field('category','Focus area','Java fundamentals')+field('date','Date',day(),'date'):kind==='session'?field('topic','What did you study or build?')+field('minutes','Time spent (minutes)',30,'number')+field('date','Date',day(),'date'):kind==='github'?field('username','Public GitHub username',state.username):field('title','Project name',p?.title)+field('description','What problem does it solve?',p?.description)+field('next','Next small step',p?.next)+field('tags','Technologies or focus',p?.tags)+`<label class="field">Status<select name="status">${['Ideas','Building','Shipped'].map(s=>`<option ${p?.status===s?'selected':''}>${s}</option>`).join('')}</select></label>`;$('#form').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));for(let k in d)d[k]=d[k].trim();if(Object.values(d).some(v=>!v))return toast('Please fill in each field.');if(kind==='task')state.tasks.push({...d,id:crypto.randomUUID(),done:false});if(kind==='session'){d.minutes=Number(d.minutes);if(d.date>day())return toast('Log completed sessions for today or an earlier date.');state.sessions.push({...d,id:crypto.randomUUID()})}if(kind==='project'){if(p)Object.assign(p,d);else state.projects.push({...d,id:crypto.randomUUID()})}if(kind==='github'){if(!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(d.username))return toast('Enter a valid GitHub username.');state.username=d.username;loadGitHub()}save();$('#modal').close();render();toast('Saved. A little more progress.');};$('#modal').showModal()}
 function releaseCity(){cityGeneration++;if(cityScene){cityCamera=cityScene.cameraState();cityScene.dispose();cityScene=null;}}
 function currentCityModel(){return buildCityModel({state,gh,commitFeed,projectPage:cityProjectPage,connections:connections.state,mailNotice:Boolean(latestMail)});}
+function updateCityUI(model=currentCityModel()){
+ const template=document.createElement('template');template.innerHTML=renderCityOverview(model,citySelection,cityAnimate,cityDetails,cityTourMode);
+ const oldInspector=$('.city-inspector'),scroll=oldInspector?.scrollTop||0,oldTitle=$('#city-detail-title')?.textContent;
+ for(const selector of ['.city-inspector','.city-hud','.city-scene-footer','.city-project-toolbar','.city-districts','.city-week-strip','.city-main-extras']){const old=$(selector),next=template.content.querySelector(selector);if(old&&next&&old.outerHTML!==next.outerHTML)old.replaceWith(next);}
+ if(oldTitle===$('#city-detail-title')?.textContent&&$('.city-inspector'))$('.city-inspector').scrollTop=scroll;
+ cityScene?.setSelection(citySelection);cityScene?.setMotion(cityAnimate);cityScene?.setTourMode(cityTourMode);cityScene?.resize();
+ bindCityControls();bindConnections();
+}
+function advanceCityTour(direction){const id=nextTourStop(currentCityModel(),citySelection,direction);if(!id)return false;selectCity(id,true);return true;}
 function selectCity(id,fly=true){
  const all=currentCityModel().allProjects,index=all.findIndex(p=>p.id===id);if(index>=0)cityProjectPage=Math.floor(index/6);
- citySelection=id;cityDetails=true;cityFocus=fly?id:null;render();document.querySelector('#city-detail-title')?.focus();void loadSelectedReadme();
+ citySelection=id;cityDetails=true;
+ const model=currentCityModel();
+ if(cityScene&&citySignature===citySceneKey(model,document.documentElement?.dataset.theme)){updateCityUI(model);if(fly)cityScene.focus(id);}else{cityFocus=fly?id:null;render();}
+ // Keep keyboard/page focus in place: scrolling the document during a flight causes a jump.
+ void loadSelectedReadme();
 }
 async function loadSelectedReadme(force=false){
  const selected=currentCityModel().allProjects.find(p=>p.id===citySelection);if(!selected?.repo)return;
@@ -134,7 +152,10 @@ async function loadSelectedReadme(force=false){
  gh.readmes??={};gh.readmes[fullName]=result;if(page==='overview'&&cityView==='city')render();
 }
 
-function bindCity(){
+function bindCityControls(){
+ const previousStop=$('#city-tour-prev');if(previousStop)previousStop.onclick=()=>advanceCityTour(-1);
+ const nextStop=$('#city-tour-next');if(nextStop)nextStop.onclick=()=>advanceCityTour(1);
+ const tourMode=$('#city-tour-mode');if(tourMode)tourMode.onclick=()=>{cityTourMode=!cityTourMode;updateCityUI();};
  const home=$('#city-home');if(home)home.onclick=()=>cityScene?.focus('campus');
  const messenger=$('#city-messenger');if(messenger)messenger.onclick=()=>openMail(latestMail,true);
  const summary=$('#city-summary');if(summary)summary.onclick=()=>{cityView='summary';render();};
@@ -143,15 +164,19 @@ function bindCity(){
  const picker=$('#city-project-picker');if(picker)picker.onchange=()=>{if(picker.value)selectCity(picker.value);};
  const previous=$('#city-islands-prev');if(previous)previous.onclick=()=>{cityProjectPage=Math.max(0,cityProjectPage-1);citySelection='study';cityResetNext=true;render();};
  const next=$('#city-islands-next');if(next)next.onclick=()=>{cityProjectPage=Math.min(currentCityModel().projectPages-1,cityProjectPage+1);citySelection='study';cityResetNext=true;render();};
- for(const id of ['#city-close-details','#city-toggle-details']){const button=$(id);if(button)button.onclick=()=>{cityDetails=!cityDetails;render();};}
+ for(const id of ['#city-close-details','#city-toggle-details']){const button=$(id);if(button)button.onclick=()=>{cityDetails=id==='#city-close-details'?false:!cityDetails;updateCityUI();};}
  document.querySelectorAll('[data-readme-refresh]').forEach(button=>button.onclick=()=>void loadSelectedReadme(true));
  const reset=$('#city-reset');if(reset)reset.onclick=()=>{cityScene?.reset();cityCamera=null;cityFocus=null;};
  const motion=$('#city-motion');if(motion)motion.onclick=()=>{cityAnimate=!cityAnimate;render();};
+}
+function bindCity(){
+ bindCityControls();
  const canvas=$('#city-canvas');if(!canvas?.isConnected)return;
  const generation=cityGeneration;
  import('/city.js').then(({mountCity})=>{
   if(generation!==cityGeneration||!canvas.isConnected)return;
-  cityScene=mountCity({canvas,model:currentCityModel(),selection:citySelection,onSelect:id=>id==='messenger'?openMail(latestMail,true):selectCity(id,false),animate:cityAnimate,cameraState:cityCamera,focusId:cityFocus});cityFocus=null;
+  const model=currentCityModel();citySignature=citySceneKey(model,document.documentElement?.dataset.theme);
+  cityScene=mountCity({canvas,model,selection:citySelection,tourMode:cityTourMode,onTourStep:advanceCityTour,onSelect:id=>id==='messenger'?openMail(latestMail,true):selectCity(id,true),animate:cityAnimate,cameraState:cityCamera,focusId:cityFocus});cityFocus=null;
  }).catch(()=>{if(generation===cityGeneration){const fallback=$('#city-fallback');if(fallback)fallback.hidden=false;canvas.hidden=true;}});
 }
 function bind(){bindTimer();bindCity();bindConnections();document.querySelectorAll('[data-week-day]').forEach(b=>b.onclick=()=>{selectedWeekDay=b.dataset.weekDay;render();document.querySelector(`[data-week-day="${selectedWeekDay}"]`)?.focus();});document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>b.dataset.action==='refresh'?loadGitHub():b.dataset.action==='plan'?(location.hash='plan'):modal(b.dataset.action));document.querySelectorAll('[data-task]').forEach(c=>c.onchange=()=>{state.tasks.find(t=>t.id===c.dataset.task).done=c.checked;save();render()});for(let kind of ['task','session','project'])document.querySelectorAll(`[data-delete-${kind}]`).forEach(b=>b.onclick=()=>{if(kind==='session'&&timer.owns(b.dataset.deleteSession))return toast('Stop the timer before deleting its session.');let prop=kind==='task'?'tasks':kind==='session'?'sessions':'projects';state[prop]=state[prop].filter(x=>x.id!==b.dataset['delete'+kind[0].toUpperCase()+kind.slice(1)]);save();render();toast('Removed')});document.querySelectorAll('[data-status]').forEach(s=>s.onchange=()=>{state.projects.find(p=>p.id===s.dataset.status).status=s.value;save();toast('Project updated')});document.querySelectorAll('[data-edit-project]').forEach(b=>b.onclick=()=>modal('project',b.dataset.editProject));if($('#save-goal'))$('#save-goal').onclick=()=>{let n=Number($('#goal').value);if(n<1||n>100||!Number.isFinite(n))return toast('Choose a goal between 1 and 100 hours.');state.goal=n;save();render();toast('Goal updated')};if($('#review-form'))$('#review-form').onsubmit=e=>{e.preventDefault();state.reviews[weekStart()]=Object.fromEntries(new FormData(e.target));save();toast('Reflection saved')};}
