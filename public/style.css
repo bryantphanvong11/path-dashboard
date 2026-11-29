@@ -1128,3 +1128,18 @@ textarea::placeholder {
 #sign-out[hidden] {
   display: none;
 }
+
+.study-timer input {
+  width: 100%;
+}
+.timer-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+#timer-elapsed {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
