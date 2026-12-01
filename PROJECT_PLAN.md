@@ -1,3 +1,26 @@
+# Public registration and usability checkpoint — November 30, 2026
+
+The owner authorized any GitHub user to sign in and create a private workspace.
+This supersedes the invitation-only requirement in earlier checkpoints below.
+
+Implemented changes:
+- Separate migration `supabase/002_open_registration.sql` replaces invitation membership with a provider-managed GitHub identity check. Existing per-user RLS policies and saved progress remain intact; anonymous access remains denied.
+- Sign-in screen explains free registration/private workspaces, provides retry and switch-account recovery, and prevents keyboard focus entering the dashboard before authentication.
+- Added skip navigation, named navigation/dialog, current-page indication, route focus, and a JavaScript requirement message.
+- Empty workspaces include first-use guidance. New users do not inherit the owner's records or fall back to the owner's GitHub profile. Export waits for the authenticated workspace to load.
+
+Rollout requirements:
+1. Run only `supabase/002_open_registration.sql` in the existing Supabase project's SQL editor. Do not rerun 001.
+2. Deploy the updated source to the existing path-dashboard Worker.
+3. Test GitHub OAuth using a genuinely new account, then verify separate progress using two accounts/devices.
+4. Check Safari/iPhone keyboard, touch, zoom, and GPU rendering. Optional Google consent access remains separately configured and is not needed for core study features.
+
+Current state: implementation prepared on branch open-registration-usability for review; database migration not applied; production not deployed.
+Wrangler whoami confirmed this workspace is unauthenticated. No Supabase administration connector is available.
+Validation: all 53 automated tests passed, including new-user initialization and actual PostgreSQL migration/isolation checks; production build and diff whitespace check passed. Browser/OAuth and real-device verification remain outstanding.
+
+---
+
 # Path Dashboard — project plan and handoff
 
 Last updated: November 28, 2026 (America/Los_Angeles).
@@ -375,3 +398,4 @@ For each meaningful change, revise the checkpoint and unfinished tasks, and reco
 5. The next useful action and any blocker.
 
 Keep this an actionable handoff rather than an unbounded chat transcript.
+

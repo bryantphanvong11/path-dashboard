@@ -17,5 +17,22 @@ await db.query('insert into public.path_progress(user_id,document) values ($1,$2
 await asUser(outsider);assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,false);assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
 await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[outsider,'{}']));
 await assert.rejects(()=>db.exec("insert into path_private.allowed_github_accounts values ('999999','self')"));
+await db.exec('reset role');
+await db.exec(readFileSync(new URL('../supabase/002_open_registration.sql',import.meta.url),'utf8'));
+await asUser(outsider);
+assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,true);
+await db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[outsider,JSON.stringify({private:'new user'})]);
+assert.equal((await db.query('select * from public.path_progress')).rows.length,1);
+assert.equal((await db.query('select * from public.path_progress')).rows[0].user_id,outsider);
+assert.equal((await db.query("update public.path_progress set document='{}'::jsonb where user_id=$1 returning user_id",[owner])).rows.length,0);
+await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[owner,'{}']));
+await asUser(owner);
+assert.equal((await db.query('select document from public.path_progress')).rows[0].document.private,'owner data');
+await db.exec('reset role');
+await db.query("delete from auth.identities where user_id=$1",[outsider]);
+await asUser(outsider);
+assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,false);
+assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
 await db.exec('reset role; set role anon');await assert.rejects(()=>db.query('select * from public.path_progress'));
 }finally{await db.close()}});
+
