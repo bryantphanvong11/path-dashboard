@@ -27,7 +27,7 @@ export function createHandler(fetcher=fetch){return async function handle(reques
     const user=await auth.json();if(!/^[0-9a-f-]{36}$/i.test(user.id||''))return json({error:'Invalid user identity.'},401);
     const allowed=await upstream('/rest/v1/rpc/path_is_allowed',{method:'POST',body:'{}'});
     if(!allowed.ok)return json({error:'The database is not ready. The owner needs to apply the setup SQL.'},503);
-    if(await allowed.json()!==true)return json({error:'Your GitHub account has not been invited. Ask the owner for access.'},403);
+    if(await allowed.json()!==true)return json({error:'Registration is not enabled for this account yet. The site owner needs to apply the open-registration migration.'},403);
     const identity=user.identities?.find(i=>i.provider==='github')?.identity_data||{};
     const profile={username:identity.user_name||identity.preferred_username||'',name:identity.full_name||identity.name||identity.user_name||'Your workspace'};
     const filter=`user_id=eq.${encodeURIComponent(user.id)}`;
@@ -54,3 +54,4 @@ export function createHandler(fetcher=fetch){return async function handle(reques
   }catch{return json({error:'Cloud sync is temporarily unavailable. Your unsynced changes remain on this device.'},503)}
 }}
 export default {fetch:createHandler()};
+
