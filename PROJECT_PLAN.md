@@ -74,14 +74,15 @@ Suggested opening message:
   Apple import was confirmed working by Bryant. This does not verify all real-world exports.
 - Publishing is blocked here: Wrangler whoami reports unauthenticated. No existing-account
   Cloudflare or Supabase administration connector is available. Never use a temporary Worker.
-- Public GitHub signup fix is implemented on `github-public-signup`: new migration 002 replaces
+- Public GitHub signup fix is merged from `github-public-signup`: new migration 002 replaces
   the invitation-only function with a provider-verified GitHub identity check. Existing RLS,
   progress documents, Supabase provider configuration and Worker identity remain intact.
 - Login copy no longer requests invitations; denied sessions can switch accounts without being stuck.
 - 65 tests pass, including actual Postgres migration/idempotence, existing data retention,
   uninvited GitHub onboarding, non-GitHub/anonymous denial, cross-account read/write isolation,
   and new visitor initialization without owner's sample or legacy data. Build/CSS/diff pass.
-- Next: save/merge signup fix, run ONLY supabase/002_open_github_signup.sql in the existing
+- PR #6 is merged as 6e4366c2da7a071e1e9046c423171471dab4cca1; all source changes are on main.
+- Next: run ONLY supabase/002_open_github_signup.sql in the existing
   project's SQL Editor, confirm Supabase allows new signups/GitHub login, and deploy merged main
   from Bryant's Cloudflare-authenticated Mac. Do not rerun 001 on the existing database.
 - Migration has NOT been applied to production. This workspace has NOT deployed or live-verified
