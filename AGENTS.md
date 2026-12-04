@@ -10,8 +10,10 @@ testing, merging, deployment, or a change of direction, update PROJECT_PLAN.md:
 - Distinguish local, committed, PR, merged, deployed, and live-verified states.
 - Keep unresolved work and the next action visible.
 
-Preserve the existing Cloudflare Worker name, Supabase auth configuration, RLS, invitation
-checks, and user progress. Edit sources rather than generated dist output. Ordinary interface
+Preserve the existing Cloudflare Worker name, Supabase auth configuration, RLS account isolation, and user progress.
+The owner authorized self-service access for any provider-verified GitHub identity.
+Apply supabase/002_open_github_signup.sql after 001 for existing deployments; do not restore
+the invitation gate or disable RLS. Edit sources rather than generated dist output. Ordinary interface
 changes do not require rerunning SQL. Keep secrets and private progress data out of documents.
 
 Read package.json for the current commands, and report checks truthfully.

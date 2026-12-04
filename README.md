@@ -46,13 +46,9 @@ In your Supabase project's SQL Editor, paste the complete contents of
 `supabase/001_path.sql` and run it once. This creates the progress table, private
 allowlist, and row-level security rules.
 
-Your verified GitHub account is pre-allowed:
-
-- Username: `bryantphanvong11`
-- Stable GitHub account ID: `204090390`
-
-Every invited person gets a separate dashboard. Your progress is not shared
-with them. This version does not include collaborative shared boards.
+For a new database, then run `supabase/002_open_github_signup.sql` to enable self-service
+GitHub workspaces. **For an existing dashboard, run only 002; do not rerun 001.**
+Migration 002 replaces the eligibility function without changing saved documents or RLS policies.
 
 ### 3. Enable GitHub sign-in
 
@@ -117,24 +113,30 @@ and different account IDs. Progress will not automatically transfer between them
 Keep the exported file until you have verified the transfer. Your old website
 is not changed or deleted by this package.
 
-### 6. Add a few friends
+### 6. Let visitors create private GitHub workspaces
 
-Find a friend's stable numeric GitHub account ID through GitHub's public API
-(`https://api.github.com/users/USERNAME`, field `id`). In your Supabase SQL Editor:
+Apply `supabase/002_open_github_signup.sql` once in your existing Supabase project's SQL Editor.
+Any user with a provider-verified GitHub identity can then create their own workspace; no
+invitation or numeric-account allowlist entry is needed. RLS still requires the authenticated
+user ID to match the progress row. Linked Google/email identities or editable user metadata
+alone cannot pass the GitHub eligibility check.
 
-```sql
-insert into path_private.allowed_github_accounts (github_id, label)
-values ('THEIR_NUMERIC_GITHUB_ID', 'their-github-username');
-```
+In Supabase **Authentication → Sign In / Providers**, ensure **Allow new users to sign up**
+and the GitHub provider are enabled. In URL Configuration, keep your existing production
+Site URL and approved local/production redirect URLs. GitHub's OAuth callback remains the
+Supabase callback, not the Worker URL. Do not replace provider credentials or rerun the initial SQL.
 
-They can then sign in at your website. They start with an empty dashboard and
-can set their own GitHub username. Only the project owner/admin can edit the
-allowlist. GitHub usernames can change; the stored numeric ID stays stable.
-An uninvited account may complete OAuth but cannot read or write dashboard data.
+Deploy the merged application to the existing `path-dashboard` Worker, then test with a
+second GitHub account in a separate browser profile. Confirm it starts with an empty dashboard
+and its own public GitHub username; save a task, reload, and confirm the first account cannot
+see it. Database migration and new-account OAuth have not been live-verified by this workspace.
 
-To revoke access, remove that account's allowlist row in the Supabase SQL Editor.
-Revocation blocks later progress API calls; it does not remotely erase browser
-backups that the person already had on their device.
+If a visitor sees the public-signup migration message, 002 has not been applied. If Supabase
+reports signups disabled, enable its signup setting. A denied session can use **Use a different
+GitHub account** on the sign-in screen. No progress is deleted by switching accounts.
+
+The old private allowlist remains stored for recovery but no longer gates access after 002.
+Deleting an allowlist row will no longer revoke access in this public-signup mode.
 
 ## Own the source code
 
@@ -198,7 +200,7 @@ wins. Local unsynced edits remain cached on their originating device.
 - `src/auth.js`: GitHub OAuth/session integration, bundled locally during build
 - `worker/index.mjs`: authenticated progress API and Supabase adapter
 - `worker/progress.mjs`: shared validation and record merge rules
-- `supabase/001_path.sql`: database, allowlist, and access rules
+- `supabase/001_path.sql` + `002_open_github_signup.sql`: initial database and public GitHub eligibility with private RLS
 - `wrangler.jsonc`: your independent Workers deployment configuration
 - `tests/`: automated checks
 

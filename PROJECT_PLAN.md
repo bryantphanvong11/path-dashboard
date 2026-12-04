@@ -42,7 +42,7 @@ Suggested opening message:
 - Validation: all 63 tests pass, including recurrence/DST, moved exceptions, client setup, merged
   agendas, private-data clearing, worker timeout and import/sign-out races. Build, CSS formatting
   and diff checks pass. Source is saved to review branch / PR #5, not merged/deployed/live-verified.
-- Next: pull the preview branch on Mac, create the public ID, and test real Google consent.
+- Next for Google (deferred by Bryant): create the public ID and test real Google consent.
   No SQL/auth/progress changes.
 
 ## Latest update — December 4, 2026
@@ -66,23 +66,27 @@ Suggested opening message:
 ## Current checkpoint
 
 - Repository: https://github.com/bryantphanvong11/path-dashboard (private).
-- Production address: https://path-dashboard.bryantphanvong.workers.dev/
-- Existing Cloudflare Worker name: path-dashboard.
-- Bryant authorized deployment on November 28, 2026 (America/Los_Angeles).
-- PR #3 is merged: https://github.com/bryantphanvong11/path-dashboard/pull/3
-- Squash merge commit: 0396f872b358c980d62b486ceb8b5c36d7e6f424.
-- Approved feature head: 6ebabe4b6ed71cc54c0a532696c27924b698c620.
-- Latest application CI run 46237523753 succeeded at 43d9ec0aeaacfdcc817cafd3b6c8c5cd4a64115e:
-  52 tests, CSS formatting and production build. Later feature-head changes were documentation only.
-- Glass theme and native page-scroll journey are merged into main, but this assistant has NOT deployed them.
-- Wrangler 4.168.0 whoami explicitly reported unauthenticated in this workspace.
-  No existing-account Cloudflare deployment connector is available; do not use a temporary Worker.
-- Next action: from a clean checkout on Bryant's Mac, pull main and run npm ci and npm run deploy.
-  Use npx wrangler login on that Mac if necessary. Then record deployment version and compare live assets.
-- Existing production was previously verified against the older city/timer version. The new redesign
-  has no live verification yet. Earlier sections below record historical checkpoints.
-- Real Mac/iPhone GPU rendering and optional Google OAuth remain unverified.
-- No SQL or private progress/auth changes are required for this rollout.
+- Existing Worker: path-dashboard; https://path-dashboard.bryantphanvong.workers.dev/
+- Bryant authorized publishing and public GitHub workspaces on December 4, 2026.
+- PR #5 merged as 69801a4696dfe84b57b7cbe0f92cf10347434a5c. Its CI passed at
+  5333eb3fbfc1d15209ece1fef18a6666184051a2 (63 tests, CSS, build).
+- Google Calendar/Gmail are deferred until the owner creates the OAuth Web client.
+  Apple import was confirmed working by Bryant. This does not verify all real-world exports.
+- Publishing is blocked here: Wrangler whoami reports unauthenticated. No existing-account
+  Cloudflare or Supabase administration connector is available. Never use a temporary Worker.
+- Public GitHub signup fix is implemented on `github-public-signup`: new migration 002 replaces
+  the invitation-only function with a provider-verified GitHub identity check. Existing RLS,
+  progress documents, Supabase provider configuration and Worker identity remain intact.
+- Login copy no longer requests invitations; denied sessions can switch accounts without being stuck.
+- 65 tests pass, including actual Postgres migration/idempotence, existing data retention,
+  uninvited GitHub onboarding, non-GitHub/anonymous denial, cross-account read/write isolation,
+  and new visitor initialization without owner's sample or legacy data. Build/CSS/diff pass.
+- Next: save/merge signup fix, run ONLY supabase/002_open_github_signup.sql in the existing
+  project's SQL Editor, confirm Supabase allows new signups/GitHub login, and deploy merged main
+  from Bryant's Cloudflare-authenticated Mac. Do not rerun 001 on the existing database.
+- Migration has NOT been applied to production. This workspace has NOT deployed or live-verified
+  the new release. New-account OAuth and real Mac/iPhone GPU rendering remain unverified.
+- Older sections below are historical implementation checkpoints, not current deployment evidence.
 
 ## Goal and working preferences
 
