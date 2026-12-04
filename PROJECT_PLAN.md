@@ -16,6 +16,25 @@ Suggested opening message:
 > Read PROJECT_PLAN.md and AGENTS.md first. Verify the current repository and deployment
 > state, then help me with the next unfinished task. Explain changes so I can learn.
 
+## Terminal access tools — December 4, 2026
+
+- Bryant kept Cloudflare/Supabase and asked for command-based visitor access management.
+- Added access:open, access:check (optional --admin), and release npm commands. access:open
+  uses the Supabase Management API to verify GitHub + RLS, apply only migration 002 when needed,
+  and enable signups. It preserves provider credentials, RLS policies and saved progress.
+- Owner token is entered in a hidden terminal prompt or supplied by an existing secret manager;
+  never saved/echoed. Public checks need no token; --dry-run makes no requests. No new dependencies.
+- release runs tests then the existing build/deploy command. Sharing stays at the existing URL;
+  visitors sign in themselves, with no per-person allowlist entry.
+- 70 tests pass, including idempotent/no-op admin checks, exact narrow mutations, refusal before
+  writes for missing GitHub/RLS, API errors without leaked response content, public checks,
+  and hidden-prompt cleanup. Build and diff checks pass. All admin tests used mocked requests.
+- No live Supabase administration, production SQL, or deployment was performed. Live OAuth and
+  actual token permissions remain unverified. Database-query API is experimental; SQL Editor
+  remains a fallback. Source saved for review on terminal-access-tools; not merged or deployed.
+- Next: review/merge the commands, then run access:open and release on Bryant's Mac with his
+  account credentials. Verify access using a real second GitHub account.
+
 ## Calendar and Gmail setup — December 4, 2026
 
 - Bryant chose private Apple .ics import and has not created a Google OAuth client yet.

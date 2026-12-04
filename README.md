@@ -340,3 +340,65 @@ requiring dashboard sign-in. No database migration is needed.
 Validation uses synthetic calendars and mocked Google consent/API responses. It does not prove
 real Google consent works for a not-yet-created client ID. After setup, verify Calendar and Gmail
 with your Google test account on localhost and production, then check disconnect/reload behavior.
+
+## Manage visitor access from your Mac terminal
+
+There is no per-person invitation step in public GitHub mode. Once enabled, share
+https://path-dashboard.bryantphanvong.workers.dev/ — visitors sign in with their own GitHub
+accounts and get separate private workspaces.
+
+From the project folder, enable access once (safe to rerun):
+
+```sh
+npm run access:open
+```
+
+The command shows the target project, asks for a **Supabase personal access token** in a hidden
+terminal prompt, verifies the GitHub provider and existing RLS, applies only migration 002 if
+needed, enables new signups, and checks the resulting configuration. It never runs 001,
+rewrites progress, disables RLS, or replaces GitHub OAuth credentials. It does not publish code.
+If GitHub OAuth is unconfigured, it stops and points to the required Supabase setup.
+
+Create a short-lived, project-authorized token through your Supabase account's access-token
+settings: https://supabase.com/dashboard/account/tokens. It needs Auth configuration read/write
+and database query access for this project. This is an **owner administration token**, not the
+publishable/anon key, GitHub token, or database password. Paste it only into your local hidden
+prompt; don't put it in chat, scripts, Git, or a shell command. The script never saves or echoes it.
+An existing secret-manager-provided `SUPABASE_ACCESS_TOKEN` is also supported. Visitors do not
+need this token. Official API reference: https://supabase.com/docs/reference/api/introduction
+
+Preview the actions without any requests or credentials:
+
+```sh
+npm run access:open -- --dry-run
+```
+
+Check the public website without admin credentials, or inspect signup configuration as owner:
+
+```sh
+npm run access:check
+npm run access:check -- --admin
+```
+
+The public check verifies reachability, the configured Supabase project, and a 401 for unsigned
+progress requests. It cannot prove migration status or successful OAuth; the admin check also
+checks GitHub enablement, signups, migration body and RLS. A real second-account browser login
+remains necessary to verify redirects, user consent and private workspace creation end to end.
+
+Publish future updates from an inspected, updated main checkout:
+
+```sh
+git status
+git switch main
+git pull --ff-only origin main
+npm ci
+npm run release
+```
+
+`release` runs tests, then the existing build/deploy command to the same Cloudflare Worker.
+If needed, run `npx wrangler login` once on your Mac and retry. It does not change database
+settings. For first rollout of this release, run `access:open` as well as `release`.
+No local model, Supabase CLI installation, or manually copied SQL is needed for this workflow.
+If an API/network step fails after earlier changes succeeded, those earlier changes may remain;
+rerun the idempotent access setup. The Management database-query API is currently experimental;
+the checked-in migration/SQL Editor method remains the fallback if it changes.
