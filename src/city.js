@@ -1,5 +1,6 @@
-import {blendJourneyPose} from '../public/city-tour.mjs';
+import {blendJourneyPose,nearestJourneyChapter} from '../public/city-tour.mjs';
 import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {SVGRenderer} from 'three/addons/renderers/SVGRenderer.js';
 
 let sceneSerial=0;
@@ -182,11 +183,21 @@ export function mountCity({canvas,model,selection,animate=false}) {
  function setSelection(id){const b=model.buildings.find(b=>b.id===id);if(!b)return;selection=id;for(const label of labels)label.element.classList.toggle('is-selected',label.id===id);halo.position.set(b.x,.52,b.z);halo.scale.setScalar(Math.max(b.width,b.depth)*.65);dirty=true;}
  const fallback=document.querySelector('#city-fallback');
  function lost(event){event.preventDefault();if(fallback)fallback.hidden=false;}canvas.addEventListener('webglcontextlost',lost);
- const stops=model.chapters.map(b=>b.id);let progress=-1,lastWidth=0,lastHeight=0;
- function setProgress(value){canvas.dataset.journeyProgress=String(value);if(reduced.matches)value=Math.round(value);if(value===progress)return;progress=value;const pose=blendJourneyPose(model.buildings,stops,value);camera.position.fromArray(pose.position);cameraTarget.fromArray(pose.target);camera.lookAt(cameraTarget);camera.updateMatrixWorld();setSelection(stops[pose.index]);dirty=true;}
+ const stops=model.chapters.map(b=>b.id);let progress=-1,lastWidth=0,lastHeight=0,overview=true;
+ const controls=new OrbitControls(camera,canvas);controls.enableZoom=false;controls.enableDamping=false;controls.maxPolarAngle=Math.PI*.46;controls.minPolarAngle=.2;controls.mouseButtons.LEFT=THREE.MOUSE.PAN;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;
+ // Single-finger touch remains native page scrolling; two fingers can explore the city.
+ controls.touches.ONE=undefined;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
+ canvas.style.touchAction='pan-y';
+ controls.addEventListener('change',()=>{cameraTarget.copy(controls.target);dirty=true;});
+ function showOverview(){overview=true;progress=-1;controls.enabled=true;camera.position.fromArray(HOME_CAMERA.position);cameraTarget.fromArray(HOME_CAMERA.target);controls.target.copy(cameraTarget);controls.update();halo.visible=false;lastWidth=0;resize();dirty=true;}
+ const raycaster=new THREE.Raycaster();let pointerStart=null;
+ function pointerDown(e){pointerStart=[e.clientX,e.clientY];}
+ function pointerUp(e){if(!overview||!pointerStart||Math.hypot(e.clientX-pointerStart[0],e.clientY-pointerStart[1])>6)return;const r=canvas.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=raycaster.intersectObjects(pickables)[0];const b=model.chapters.find(b=>b.id===hit?.object.userData.buildingId);if(b){controls.target.set(b.x,Math.min(6,b.height*.45),b.z);controls.update();setSelection(b.id);halo.visible=true;}}
+ canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointerup',pointerUp);
+ function setProgress(value){if(overview){overview=false;lastWidth=0;resize();}controls.enabled=false;halo.visible=true;canvas.dataset.journeyProgress=String(value);if(reduced.matches)value=Math.round(value);if(value===progress)return;progress=value;const pose=blendJourneyPose(model.buildings,stops,value);camera.position.fromArray(pose.position);cameraTarget.fromArray(pose.target);camera.lookAt(cameraTarget);camera.updateMatrixWorld();setSelection(stops[pose.index]);dirty=true;}
  function resize(){const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height||rect.width===lastWidth&&rect.height===lastHeight)return;
   camera.aspect=rect.width/rect.height;camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(39/2))*Math.max(1,1.5/camera.aspect)));camera.clearViewOffset();
-  const side=rect.width>800?Math.min(200,rect.width*.18):0,lift=rect.width<=720?rect.height*.20:0;if(side||lift)camera.setViewOffset(rect.width,rect.height,side,lift,rect.width,rect.height);camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height,false);lastWidth=rect.width;lastHeight=rect.height;dirty=true;
+  const side=!overview&&rect.width>800?Math.min(200,rect.width*.18):0,lift=!overview&&rect.width<=720?rect.height*.20:0;if(side||lift)camera.setViewOffset(rect.width,rect.height,side,lift,rect.width,rect.height);camera.updateProjectionMatrix();renderer.setSize(rect.width,rect.height,false);lastWidth=rect.width;lastHeight=rect.height;dirty=true;
  }
  const observer=new ResizeObserver(resize);observer.observe(canvas);
  function motionChange(){moving=animate&&!reduced.matches;if(!software){renderer.shadowMap.autoUpdate=moving;renderer.shadowMap.needsUpdate=true;}dirty=true;}reduced.addEventListener('change',motionChange);
@@ -197,8 +208,8 @@ export function mountCity({canvas,model,selection,animate=false}) {
   for(const p of dynamic){if(moving)p.distance+=delta*p.speed;const at=route(p.path,p.distance);p.group.position.set(at.x,0,at.z);p.group.rotation.y=at.angle;if(p.left){const step=moving?Math.sin(p.distance*8)*.35:0;p.left.rotation.x=step;p.right.rotation.x=-step;}}
   if(moving)dirty=true;if(dirty){renderer.render(scene,camera);projectLabels();dirty=false;}
  }
- resize();setProgress(0);frame=requestAnimationFrame(draw);
- return {cameraState:()=>({position:camera.position.toArray(),target:cameraTarget.toArray()}),setProgress,setMotion,resize,
-  dispose(){disposed=true;cancelAnimationFrame(frame);observer.disconnect();visibility.disconnect();reduced.removeEventListener('change',motionChange);canvas.removeEventListener('webglcontextlost',lost);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures.values())t.dispose();sun.shadow.dispose();labelsLayer.remove();renderer.dispose?.();renderer.forceContextLoss?.();}
+ resize();showOverview();frame=requestAnimationFrame(draw);
+ return {cameraState:()=>({position:camera.position.toArray(),target:cameraTarget.toArray()}),setProgress,setMotion,resize,showOverview,nearestChapter:()=>nearestJourneyChapter(model.chapters,controls.target.toArray()),
+  dispose(){controls.dispose();canvas.removeEventListener('pointerdown',pointerDown);canvas.removeEventListener('pointerup',pointerUp);disposed=true;cancelAnimationFrame(frame);observer.disconnect();visibility.disconnect();reduced.removeEventListener('change',motionChange);canvas.removeEventListener('webglcontextlost',lost);for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures.values())t.dispose();sun.shadow.dispose();labelsLayer.remove();renderer.dispose?.();renderer.forceContextLoss?.();}
  };
 }

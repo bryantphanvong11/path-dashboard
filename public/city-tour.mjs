@@ -20,3 +20,10 @@ export function blendJourneyPose(buildings,stops,progress){
 export function citySceneKey(model,theme='light'){
  return JSON.stringify([theme,model.seed,Boolean(model.mailNotice),model.buildings.map(b=>[b.id,b.x,b.z,b.width,b.depth,b.height,b.color,b.beaconColor,b.active,b.stage])]);
 }
+
+// Choose a chapter from the place the user is exploring, rather than restarting the tour.
+export function nearestJourneyChapter(chapters,target){
+ let nearest=0,distance=Infinity;
+ chapters.forEach((b,i)=>{const d=(b.x-target[0])**2+(b.z-target[2])**2;if(d<distance){distance=d;nearest=i;}});
+ return nearest;
+}

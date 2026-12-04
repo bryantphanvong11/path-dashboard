@@ -33,3 +33,22 @@ test('mail and connection rendering escape untrusted headers and keep Google opt
  const x=setup(async()=>Response.json({}));x.api.state.gmail.items=[m];const html=renderConnections(x.api);assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<img src=x>'));assert.ok(html.includes('GOOGLE_CLIENT_ID'));assert.equal(x.api.configure('client-secret'),false);
  assert.equal(resolvedAppearance('system',true),'dark');assert.equal(resolvedAppearance('light',true),'light');assert.equal(resolvedAppearance('system',false),'light');
 });
+
+test('public client setup validates IDs and changing it clears Google sessions without dropping Apple imports',async()=>{
+ const {validGoogleClientId}=await import('../public/connections.mjs');
+ assert.equal(validGoogleClientId(' '+clientId+' '),true);assert.equal(validGoogleClientId('secret-value'),false);
+ const x=setup(async()=>Response.json({messages:[]}));x.grant();await settle();
+ const item={id:'apple-1',title:'Class',start:'2026-12-05T12:00:00Z',end:'2026-12-05T13:00:00Z',source:'Apple Calendar'};
+ x.api.importApple({items:[item],partial:false,skipped:0},'Private.ics');
+ x.api.configure('456-another.apps.googleusercontent.com');assert.equal(x.api.hasSession('gmail'),false);assert.equal(x.api.state.gmail.items.length,0);assert.equal(x.api.state.apple.items.length,1);
+ x.api.clear();assert.equal(x.api.state.apple.items.length,0);assert.equal(x.api.state.apple.status,'disconnected');
+});
+test('Apple and Google events share the agenda in date order and imported filenames stay escaped',async()=>{
+ const {combinedCalendar}=await import('../public/connections.mjs');const x=setup(async()=>Response.json({}));
+ x.api.state.calendar={status:'ready',items:[{id:'g',title:'Google event',start:'2026-12-06T18:00:00Z'}]};
+ x.api.importApple({items:[{id:'a',title:'<script>Apple event</script>',start:'2026-12-05T18:00:00Z',source:'Apple Calendar'}],partial:false},'<img src=x>.ics');
+ const merged=combinedCalendar(x.api.state,new Date('2026-12-04T00:00:00Z'));assert.deepEqual(merged.items.map(e=>e.id),['a','g']);
+ const agenda=agendaView(x.api.state,[],new Date('2026-12-04T00:00:00Z'));assert.ok(agenda.includes('Apple Calendar'));assert.ok(agenda.includes('Google Calendar'));assert.ok(agenda.includes('&lt;script&gt;'));
+ const html=renderConnections(x.api);assert.ok(html.includes('&lt;img src=x&gt;.ics'));assert.ok(!html.includes('<img src=x>'));assert.ok(html.includes('Snapshot only'));assert.ok(html.includes('http://localhost:8787'));
+ x.api.removeApple();assert.equal(x.api.state.apple.items.length,0);assert.equal(x.api.state.calendar.items.length,1);
+});

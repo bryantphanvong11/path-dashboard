@@ -2434,3 +2434,38 @@ progress::-moz-progress-bar {
 .journey-rail {
   z-index: 3;
 }
+
+/* Explore first; wheel and one-finger gestures still scroll the document. */
+.page-journey #city-canvas {
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.city-journey.is-overview .journey-card {
+  visibility: hidden;
+  pointer-events: none;
+}
+.city-journey.is-overview #city-canvas {
+  cursor: grab;
+}
+.city-journey.is-overview #city-canvas:active {
+  cursor: grabbing;
+}
+
+.connection-actions input[type="file"] {
+  max-width: 100%;
+  font: inherit;
+  color: var(--ink);
+}
+.connection-setup code {
+  overflow-wrap: anywhere;
+}
+.connection-setup form {
+  margin: 20px 0;
+}
+.connection-grid > .card {
+  min-width: 0;
+}
+.connection-actions input[type="file"] {
+  min-width: 0;
+  width: 100%;
+}

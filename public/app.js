@@ -1,6 +1,7 @@
+import {readAppleCalendar} from '/apple-calendar.mjs';
 import {renderJourneyCard} from '/city-journey.mjs';
 import {citySceneKey,chapterProgress} from '/city-tour.mjs';
-import {createConnections,renderConnections,agendaView} from '/connections.mjs';
+import {createConnections,renderConnections,agendaView,validGoogleClientId} from '/connections.mjs';
 import {createReadmeLoader} from '/github-projects.mjs';
 import {authFetch,viewer} from '/auth.js';
 import {diff,applyOps,validState} from '/progress.mjs';
@@ -42,9 +43,14 @@ let citySignature=null,cityScrollCleanup=null,cityJourneyProgress=0;
 
 let cityView='city',citySelection='study',cityAnimate=false,cityScene=null,cityGeneration=0;
 let selectedWeekDay=day();
-let latestMail=null,mailPreviewTimeout=null;
+let latestMail=null,mailPreviewTimeout=null,appleImportEpoch=0,defaultGoogleClientId='';
 const connections=createConnections({onChange(snapshot){if(snapshot.gmail.status==='disconnected'){latestMail=null;clearTimeout(mailPreviewTimeout);for(const id of ['#mail-title','#mail-from','#mail-snippet']){const el=$(id);if(el)el.textContent='';}const link=$('#mail-source');if(link)link.removeAttribute?.('href');$('#mail-dialog')?.close?.();}if(ready&&!document.querySelector('dialog[open]'))render();},onMail(item){latestMail=item;}});
-async function configureConnections(){try{const response=await fetch('/api/config',{cache:'no-store'});if(response.ok){const config=await response.json();connections.configure(config.googleClientId);if(ready&&page==='connections')render();}}catch{} }
+async function configureConnections(){
+ try{const response=await fetch('/api/config',{cache:'no-store'});if(response.ok){const config=await response.json();defaultGoogleClientId=config.googleClientId||'';}}catch{}
+ let override='';try{override=localStorage.getItem('path-google-client-id')||'';}catch{}
+ connections.configure(validGoogleClientId(override)?override:defaultGoogleClientId);if(ready&&page==='connections')render();
+}
+
 function openMail(item,visit=false){
  if(!item)return;
  const show=()=>{document.querySelector('#mail-title').textContent=item.title;document.querySelector('#mail-from').textContent=item.from;document.querySelector('#mail-snippet').textContent=item.snippet||'Open this message in Gmail to read the full email.';document.querySelector('#mail-source').href=item.url;document.querySelector('#mail-dialog').showModal();};
@@ -52,6 +58,14 @@ function openMail(item,visit=false){
  show();
 }
 function bindConnections(){
+ const setup=$('#google-client-form');if(setup)setup.onsubmit=async e=>{e.preventDefault();const id=$('#google-client-id').value.trim();if(!validGoogleClientId(id))return toast('Enter the public client ID ending in .apps.googleusercontent.com, not a client secret.');try{localStorage.setItem('path-google-client-id',id);}catch{}connections.configure(id);render();try{await connections.prepare();if(page==='connections')render();toast('Google is ready. Select Connect for Calendar or Gmail.');}catch(e){toast(e.message);}};
+ const reset=$('#google-client-reset');if(reset)reset.onclick=()=>{try{localStorage.removeItem('path-google-client-id');}catch{}connections.configure(defaultGoogleClientId);render();};
+ const file=$('#apple-calendar-file');if(file)file.onchange=async()=>{
+  const selected=file.files?.[0];if(!selected)return;const epoch=++appleImportEpoch;const status=$('#apple-import-status');if(status)status.textContent='Reading calendar on this device…';
+  try{const result=await readAppleCalendar(selected);if(epoch!==appleImportEpoch)return;connections.importApple(result,selected.name);toast(result.items.length?`${result.items.length} upcoming Apple calendar events imported.`:'Calendar imported. No events found in the next 30 days.');}
+  catch(e){if(epoch===appleImportEpoch){if(status?.isConnected)status.textContent=e.message;toast(e.message);}}finally{file.value='';}
+ };
+ const remove=$('#apple-calendar-remove');if(remove)remove.onclick=()=>{appleImportEpoch++;connections.removeApple();};
  document.querySelectorAll('[data-connect]').forEach(b=>b.onclick=async()=>{try{if(!connections.prepared){await connections.prepare();render();toast('Ready. Select Connect to open Google.');}else connections.connect(b.dataset.connect);}catch(e){toast(e.message);}});
  document.querySelectorAll('[data-refresh-service]').forEach(b=>b.onclick=()=>connections.refresh(b.dataset.refreshService));
  document.querySelectorAll('[data-disconnect]').forEach(b=>b.onclick=()=>{if(b.dataset.disconnect==='gmail')latestMail=null;connections.disconnect(b.dataset.disconnect);});
@@ -94,7 +108,7 @@ window.addEventListener('pagehide',()=>{clearTimeout(mailPreviewTimeout);release
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer.running){timer.checkpoint();void flush(true);}});
 window.addEventListener('pageshow',()=>{if(ready)render();});
 setInterval(()=>{if(ready&&pending.length)void flush();},30000);
-document.addEventListener('path-before-signout',()=>{if(timer.running)stopTimer();latestMail=null;connections.clear();});
+document.addEventListener('path-before-signout',()=>{if(timer.running)stopTimer();latestMail=null;appleImportEpoch++;connections.clear();});
 $('#sync-status').onclick=()=>ready?refreshCloud():boot();
 window.addEventListener('online',()=>ready?refreshCloud():boot());
 window.addEventListener('focus',()=>{if(ready)void refreshCloud()});
@@ -152,15 +166,23 @@ function bindCityControls(){
  const motion=$('#journey-motion');if(motion){motion.textContent=cityAnimate?'Pause scenery':'Animate scenery';motion.setAttribute('aria-pressed',String(cityAnimate));motion.onclick=()=>{cityAnimate=!cityAnimate;cityScene?.setMotion(cityAnimate);bindCityControls();};}
  document.querySelectorAll('[data-readme-load]').forEach(d=>d.ontoggle=()=>{if(d.open)void loadSelectedReadme(false,d.dataset.readmeLoad);});
  document.querySelectorAll('[data-readme-refresh]').forEach(b=>b.onclick=()=>void loadSelectedReadme(true,b.dataset.readmeRefresh));
- document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.onclick=e=>{e.preventDefault();const chapter=document.querySelector(`[data-chapter-index="${link.dataset.chapterJump}"]`);if(!chapter)return;const rect=chapter.getBoundingClientRect();window.scrollTo({top:window.scrollY+rect.top+rect.height/2-window.innerHeight/2,behavior:'instant'});});
 }
 function bindPageJourney(scene){
- let frame=0,active=-1;
- const chapters=[...document.querySelectorAll('[data-chapter-index]')];
- function measure(){frame=0;if(!chapters.length)return;const anchors=chapters.map(c=>{const r=c.getBoundingClientRect();return r.top+window.scrollY+r.height/2;});const progress=chapterProgress(anchors,window.scrollY+window.innerHeight/2);cityJourneyProgress=progress;scene.setProgress(progress);const index=Math.round(progress);if(index!==active){active=index;const b=currentCityModel().chapters[index];citySelection=b.id;const caption=$('#journey-current');if(caption)caption.textContent=b.title;chapters.forEach((c,i)=>c.classList.toggle('is-current',i===index));document.querySelectorAll('[data-chapter-jump]').forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');});}}
+ let frame=0,active=-1,overview=true,lastScroll=window.scrollY;
+ const root=$('#city-journey'),chapters=[...document.querySelectorAll('[data-chapter-index]')];
+ const anchors=()=>chapters.map(c=>{const r=c.getBoundingClientRect();return r.top+window.scrollY+r.height/2;});
+ function display(index){active=index;const b=currentCityModel().chapters[index];citySelection=b.id;$('#journey-current').textContent=b.title;chapters.forEach((c,i)=>c.classList.toggle('is-current',i===index));document.querySelectorAll('[data-chapter-jump]').forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');});}
+ function start(index){overview=false;root.classList.remove('is-overview');const top=anchors()[index]-window.innerHeight/2;window.scrollTo({top,behavior:'instant'});lastScroll=window.scrollY;scene.setProgress(index);display(index);}
+ function measure(){frame=0;if(!chapters.length)return;const y=window.scrollY,changed=Math.abs(y-lastScroll)>1;lastScroll=y;
+  if(overview){const r=root.getBoundingClientRect();if(changed&&r.top<window.innerHeight/2&&r.bottom>window.innerHeight/2)start(scene.nearestChapter());return;}
+  const progress=chapterProgress(anchors(),y+window.innerHeight/2);cityJourneyProgress=progress;scene.setProgress(progress);const index=Math.round(progress);if(index!==active)display(index);
+ }
  function schedule(){if(!frame)frame=requestAnimationFrame(measure);}
- window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);measure();
- return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
+ function reset(){overview=true;active=-1;lastScroll=window.scrollY;root.classList.add('is-overview');scene.showOverview();$('#journey-current').textContent='Whole city';document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.removeAttribute('aria-current'));}
+ const button=$('#journey-overview');if(button)button.onclick=reset;
+ document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.onclick=e=>{e.preventDefault();start(Number(link.dataset.chapterJump));});
+ reset();window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
+ return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);if(button)button.onclick=null;};
 }
 function bindCity(){
  bindCityControls();const canvas=$('#city-canvas');if(!canvas?.isConnected)return;const generation=cityGeneration;

@@ -229,16 +229,29 @@ The core dashboard works without them. To enable them for your own testing:
 
 1. Create or select a Google Cloud project and enable the Google Calendar API and Gmail API.
 2. Configure the OAuth consent screen. While testing, add the Google accounts you will use
-   as test users; Google applies consent and sensitive/restricted-scope policies.
+   as test users. Data Access must include `calendar.events.readonly` and `gmail.readonly`
+   with their full `https://www.googleapis.com/auth/` prefixes. Gmail read access is a restricted
+   scope; Testing is suitable for owner/test accounts. Broad public use requires Google's
+   verification and may be blocked by school/work administrators. See Google's current requirements:
+   https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid
+   https://developers.google.com/workspace/gmail/api/auth/scopes
 3. Create an OAuth client of type **Web application**. Add
    `https://path-dashboard.bryantphanvong.workers.dev` as an Authorized JavaScript origin.
-   Add the origin of any local preview separately if you want to test there.
+   For local preview, add both `http://localhost` and `http://localhost:8787` as separate
+   origins without trailing slashes. Use the actual port printed by Wrangler if different.
+   A preview using `127.0.0.1` needs that separate exact origin. This popup token flow does not
+   require a redirect callback URI. Static responses use COOP `same-origin-allow-popups`.
 4. Add `GOOGLE_CLIENT_ID` to the existing Worker's vars (or `.dev.vars` for local development).
    Its value is the public OAuth client ID ending in `.apps.googleusercontent.com`.
    No client secret or Google refresh token is required or accepted by this implementation.
-5. Build and deploy normally. Open **Connections**, prepare the Google library, and then
-   select **Connect** for each service you want. The second click preserves the user gesture
-   needed for Google's popup. Grant Calendar and Gmail independently.
+5. For a local preview, you can instead open **Connections → Set up Google Calendar and Gmail**
+   and paste the public client ID into **Save setup on this device**. This only saves the app ID,
+   never a client secret or access token. A device override takes precedence over the Worker default.
+   **Use website default** removes the device override. If no default exists, Google buttons stay disabled.
+6. Build and deploy normally to enable a Worker default for every visitor. Open **Connections**
+   and select **Connect Google Calendar** or **Connect Gmail** independently. If the Google library
+   needs loading, click again after it loads so the popup keeps a direct user gesture.
+   Grant the requested read-only access for each service.
 
 Calendar uses `calendar.events.readonly` to read up to 50 upcoming events from the primary
 calendar in the next 30 days, expanding recurring events. It refreshes every five minutes
@@ -292,3 +305,36 @@ textures or shadow maps. Actual Safari/GPU appearance still needs a real-device 
 Navy/slate text, strong reading surfaces and teal/blue accents remain. Automated token checks
 cover primary, secondary and accent text on main glass surfaces (at least 4.5:1 in both appearances).
 This is a focused color check, not a complete accessibility audit.
+
+## Private Apple Calendar import
+
+The Connections page accepts a private `.ics` snapshot; no Apple sign-in, app password,
+public calendar sharing, server proxy, or file upload is involved.
+
+1. On your Mac, open Calendar and select the calendar in the sidebar.
+2. Choose **File → Export → Export** to save an `.ics` file. Do not use Calendar Archive (`.icbu`).
+3. In Path's Connections page, choose **Import .ics file** and select the export.
+4. Imported events join Google events and saved priorities in Upcoming work and the city calendar.
+5. Use **Replace .ics file** for updates or **Remove import** to clear it. Reload/sign-out also clear it.
+
+Apple's export instructions: https://support.apple.com/guide/calendar/import-or-export-calendars-icl1023/mac
+
+Limits: 1 MB, 2,000 VEVENT records, 20,000 recurrence iterations, 200 upcoming occurrences,
+next 30 days. A separate browser worker terminates after six seconds. Daily/weekly/monthly/yearly
+recurrences, exclusions, moved/cancelled occurrences, and embedded VTIMEZONE definitions are parsed.
+Unsupported or missing timezone definitions/high-frequency rules are skipped with a visible warning;
+complex series or expansion limits can omit occurrences. Floating dates use the device timezone.
+This is a temporary snapshot, not automatic iCloud syncing or a cross-device calendar backup.
+An existing import is retained if a replacement file fails to parse.
+
+The parser uses unmodified `ical.js` 2.2.1 (MPL-2.0), locally bundled with no CDN dependency.
+The build distributes its license at `/ical-LICENSE.txt` and original sources at `/ical-source/`.
+Source library: https://github.com/kewisch/ical.js
+
+Connection data and Google tokens remain tab-local; only the public Google client ID may be
+saved in `path-google-client-id` on a device. `/privacy.html` documents these features without
+requiring dashboard sign-in. No database migration is needed.
+
+Validation uses synthetic calendars and mocked Google consent/API responses. It does not prove
+real Google consent works for a not-yet-created client ID. After setup, verify Calendar and Gmail
+with your Google test account on localhost and production, then check disconnect/reload behavior.
