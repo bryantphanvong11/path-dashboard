@@ -31,7 +31,7 @@ Suggested opening message:
   and hidden-prompt cleanup. Build and diff checks pass. All admin tests used mocked requests.
 - No live Supabase administration, production SQL, or deployment was performed. Live OAuth and
   actual token permissions remain unverified. Database-query API is experimental; SQL Editor
-  remains a fallback. Source saved for review on terminal-access-tools; not merged or deployed.
+  remains a fallback. PR #7 merged as 0d5a43c24ebcbfbb23eeda9b121816c92f9fc3ed; commands are on main. No deployment run.
 - Next: review/merge the commands, then run access:open and release on Bryant's Mac with his
   account credentials. Verify access using a real second GitHub account.
 
