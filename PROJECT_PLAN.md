@@ -16,6 +16,35 @@ Suggested opening message:
 > Read PROJECT_PLAN.md and AGENTS.md first. Verify the current repository and deployment
 > state, then help me with the next unfinished task. Explain changes so I can learn.
 
+## Calendar and Gmail setup — December 4, 2026
+
+- Bryant chose private Apple .ics import and has not created a Google OAuth client yet.
+- On the existing `city-overview-scroll` review branch (PR #5), added a public client-ID form
+  with device override/default reset, exact origin/scopes/test-user setup help, disabled Google
+  actions before setup, and clearer API/permission errors. No secrets are accepted by this form.
+- Google retains separate read-only Calendar/Gmail consent, primary calendar (50 events / 30 days)
+  and five unread inbox previews. Token lifetime/reload limits remain explicit; no server refresh tokens.
+- Added Apple Calendar file import and removal/replacement. It is a private, tab-only snapshot,
+  not automatic iCloud sync. Files parse locally in a six-second disposable worker, not a server.
+- `ical.js` 2.2.1 added and pinned for recurrence/VTIMEZONE support. Build copies the MPL license
+  and original library source for distribution. Bounds: 1 MB, 2,000 records, 20,000 recurrence
+  iterations, 200 upcoming occurrences / 30 days. Unsupported records/limits are disclosed.
+- Apple + Google events share the study agenda and city calendar. Imports do not enter progress,
+  local storage or exported backups. Late imports cannot restore private events after sign-out.
+- Added public `/privacy.html`, optional ID in `.dev.vars.example`, and popup-compatible COOP.
+- Browser QA uses an isolated scratch preview, visibly marked SAMPLE DATA, with synthetic auth,
+  Google consent/API fixtures and an Apple .ics file. Checked setup button enablement, calendar
+  import/removal, mock Google connections, selected mail preview, and disconnect clearing mail.
+  A 390px iframe, including expanded setup, has no horizontal overflow after a file-input fix.
+  No real calendar, email or Google account was accessed. Production sources retain real auth.
+- Real Google OAuth is blocked on owner setup, not implemented credentials. Create a Google Cloud
+  Web client, enable both APIs, configure scopes/test users/exact origins, then enter the public ID.
+- Validation: all 63 tests pass, including recurrence/DST, moved exceptions, client setup, merged
+  agendas, private-data clearing, worker timeout and import/sign-out races. Build, CSS formatting
+  and diff checks pass. Source is saved to review branch / PR #5, not merged/deployed/live-verified.
+- Next: pull the preview branch on Mac, create the public ID, and test real Google consent.
+  No SQL/auth/progress changes.
+
 ## Latest update — December 4, 2026
 
 - New work on `city-overview-scroll`: city opens zoomed out with centered full-city framing.

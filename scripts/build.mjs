@@ -5,4 +5,7 @@ await cp('public','dist',{recursive:true});
 await copyFile('worker/progress.mjs','dist/progress.mjs');
 await build({entryPoints:['src/auth.js'],outfile:'dist/auth.js',bundle:true,format:'esm',platform:'browser',target:['safari17','chrome120','firefox120'],minify:true});
 await build({entryPoints:['src/city.js'],outfile:'dist/city.js',bundle:true,format:'esm',platform:'browser',target:['safari17','chrome120','firefox120'],minify:true,legalComments:'eof'});
+await build({entryPoints:['src/calendar-worker.js'],outfile:'dist/calendar-worker.js',bundle:true,format:'esm',platform:'browser',target:['safari17','chrome120','firefox120'],minify:true,legalComments:'eof'});
+await copyFile('node_modules/ical.js/LICENSE','dist/ical-LICENSE.txt');
+await cp('node_modules/ical.js/lib','dist/ical-source',{recursive:true});
 console.log('Built Path for Cloudflare Workers.');

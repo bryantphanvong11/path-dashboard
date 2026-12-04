@@ -1,6 +1,7 @@
+import {readAppleCalendar} from '/apple-calendar.mjs';
 import {renderJourneyCard} from '/city-journey.mjs';
 import {citySceneKey,chapterProgress} from '/city-tour.mjs';
-import {createConnections,renderConnections,agendaView} from '/connections.mjs';
+import {createConnections,renderConnections,agendaView,validGoogleClientId} from '/connections.mjs';
 import {createReadmeLoader} from '/github-projects.mjs';
 import {authFetch,viewer} from '/auth.js';
 import {diff,applyOps,validState} from '/progress.mjs';
@@ -42,9 +43,14 @@ let citySignature=null,cityScrollCleanup=null,cityJourneyProgress=0;
 
 let cityView='city',citySelection='study',cityAnimate=false,cityScene=null,cityGeneration=0;
 let selectedWeekDay=day();
-let latestMail=null,mailPreviewTimeout=null;
+let latestMail=null,mailPreviewTimeout=null,appleImportEpoch=0,defaultGoogleClientId='';
 const connections=createConnections({onChange(snapshot){if(snapshot.gmail.status==='disconnected'){latestMail=null;clearTimeout(mailPreviewTimeout);for(const id of ['#mail-title','#mail-from','#mail-snippet']){const el=$(id);if(el)el.textContent='';}const link=$('#mail-source');if(link)link.removeAttribute?.('href');$('#mail-dialog')?.close?.();}if(ready&&!document.querySelector('dialog[open]'))render();},onMail(item){latestMail=item;}});
-async function configureConnections(){try{const response=await fetch('/api/config',{cache:'no-store'});if(response.ok){const config=await response.json();connections.configure(config.googleClientId);if(ready&&page==='connections')render();}}catch{} }
+async function configureConnections(){
+ try{const response=await fetch('/api/config',{cache:'no-store'});if(response.ok){const config=await response.json();defaultGoogleClientId=config.googleClientId||'';}}catch{}
+ let override='';try{override=localStorage.getItem('path-google-client-id')||'';}catch{}
+ connections.configure(validGoogleClientId(override)?override:defaultGoogleClientId);if(ready&&page==='connections')render();
+}
+
 function openMail(item,visit=false){
  if(!item)return;
  const show=()=>{document.querySelector('#mail-title').textContent=item.title;document.querySelector('#mail-from').textContent=item.from;document.querySelector('#mail-snippet').textContent=item.snippet||'Open this message in Gmail to read the full email.';document.querySelector('#mail-source').href=item.url;document.querySelector('#mail-dialog').showModal();};
@@ -52,6 +58,14 @@ function openMail(item,visit=false){
  show();
 }
 function bindConnections(){
+ const setup=$('#google-client-form');if(setup)setup.onsubmit=async e=>{e.preventDefault();const id=$('#google-client-id').value.trim();if(!validGoogleClientId(id))return toast('Enter the public client ID ending in .apps.googleusercontent.com, not a client secret.');try{localStorage.setItem('path-google-client-id',id);}catch{}connections.configure(id);render();try{await connections.prepare();if(page==='connections')render();toast('Google is ready. Select Connect for Calendar or Gmail.');}catch(e){toast(e.message);}};
+ const reset=$('#google-client-reset');if(reset)reset.onclick=()=>{try{localStorage.removeItem('path-google-client-id');}catch{}connections.configure(defaultGoogleClientId);render();};
+ const file=$('#apple-calendar-file');if(file)file.onchange=async()=>{
+  const selected=file.files?.[0];if(!selected)return;const epoch=++appleImportEpoch;const status=$('#apple-import-status');if(status)status.textContent='Reading calendar on this device…';
+  try{const result=await readAppleCalendar(selected);if(epoch!==appleImportEpoch)return;connections.importApple(result,selected.name);toast(result.items.length?`${result.items.length} upcoming Apple calendar events imported.`:'Calendar imported. No events found in the next 30 days.');}
+  catch(e){if(epoch===appleImportEpoch){if(status?.isConnected)status.textContent=e.message;toast(e.message);}}finally{file.value='';}
+ };
+ const remove=$('#apple-calendar-remove');if(remove)remove.onclick=()=>{appleImportEpoch++;connections.removeApple();};
  document.querySelectorAll('[data-connect]').forEach(b=>b.onclick=async()=>{try{if(!connections.prepared){await connections.prepare();render();toast('Ready. Select Connect to open Google.');}else connections.connect(b.dataset.connect);}catch(e){toast(e.message);}});
  document.querySelectorAll('[data-refresh-service]').forEach(b=>b.onclick=()=>connections.refresh(b.dataset.refreshService));
  document.querySelectorAll('[data-disconnect]').forEach(b=>b.onclick=()=>{if(b.dataset.disconnect==='gmail')latestMail=null;connections.disconnect(b.dataset.disconnect);});
@@ -94,7 +108,7 @@ window.addEventListener('pagehide',()=>{clearTimeout(mailPreviewTimeout);release
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer.running){timer.checkpoint();void flush(true);}});
 window.addEventListener('pageshow',()=>{if(ready)render();});
 setInterval(()=>{if(ready&&pending.length)void flush();},30000);
-document.addEventListener('path-before-signout',()=>{if(timer.running)stopTimer();latestMail=null;connections.clear();});
+document.addEventListener('path-before-signout',()=>{if(timer.running)stopTimer();latestMail=null;appleImportEpoch++;connections.clear();});
 $('#sync-status').onclick=()=>ready?refreshCloud():boot();
 window.addEventListener('online',()=>ready?refreshCloud():boot());
 window.addEventListener('focus',()=>{if(ready)void refreshCloud()});

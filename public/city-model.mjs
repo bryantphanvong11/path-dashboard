@@ -1,5 +1,5 @@
 import {buildJourneyModel,renderJourney} from './city-journey.mjs';
-import {agendaView} from './connections.mjs';
+import {agendaView,combinedCalendar} from './connections.mjs';
 import {projectInspector} from './project-inspector.mjs';
 import {cityProjects} from './github-projects.mjs';
 import {summarizeWeek,localDay,dailyPrompt} from './weekly-overview.mjs';
@@ -33,8 +33,8 @@ export function buildCityModel({state,gh,commitFeed,now=new Date(),projectPage=0
   });
   buildings.push({id:'reflection',kind:'reflection',label:'REFLECTION GARDEN',title:'Reflection garden',x:0,z:2,width:4,depth:4,height:1.5,color:'#efc77b',active:Boolean(state.reviews[date]),value:state.reviews[date]?'Reflection saved':'Room to reflect',description:dailyPrompt(now),lines:state.reviews[date]?[state.reviews[date].wins,state.reviews[date].learned,state.reviews[date].next].filter(Boolean):['Pause for a moment. What did this week teach you?'],href:'#review',action:'Visit your weekly reflection'});
   const upcoming=state.tasks.filter(t=>!t.done&&t.date>=localDay(now)).sort((a,b)=>a.date.localeCompare(b.date));
-  const agenda=connections?.calendar;
-  buildings.push({id:'agenda',kind:'agenda',label:'CAMPUS CALENDAR',title:'Coming up',x:16,z:-7,width:6,depth:5,height:3.8,color:'#bb9166',active:upcoming.length>0||Boolean(agenda?.items?.length),value:`${upcoming.length} upcoming priorities`,description:agenda?.status==='ready'?`${agenda.items.length} calendar events loaded for the next 30 days, alongside your saved priorities.`:'Your planned assignments and priorities. Connect Google Calendar to bring in upcoming events.',lines:[...(agenda?.items||[]).slice(0,4).map(e=>`${e.title} · ${new Date(e.start).toLocaleDateString()}`),...upcoming.slice(0,5).map(t=>`${t.date} · ${t.title}`)],href:'#connections',action:'Open connections'});
+  const agenda=combinedCalendar(connections,now);
+  buildings.push({id:'agenda',kind:'agenda',label:'CAMPUS CALENDAR',title:'Coming up',x:16,z:-7,width:6,depth:5,height:3.8,color:'#bb9166',active:upcoming.length>0||Boolean(agenda?.items?.length),value:`${upcoming.length} upcoming priorities`,description:agenda?.status==='ready'?`${agenda.items.length} calendar events loaded for the next 30 days, alongside your saved priorities.`:'Your planned assignments and priorities. Connect Google Calendar or import an Apple calendar to bring in upcoming events.',lines:[...(agenda?.items||[]).slice(0,4).map(e=>`${e.title} · ${new Date(e.start).toLocaleDateString()}`),...upcoming.slice(0,5).map(t=>`${t.date} · ${t.title}`)],href:'#connections',action:'Open connections'});
   const percent=Math.round(week.seconds/(state.goal*3600)*100);
   buildings.push({id:'goals',kind:'goals',label:'GOAL PAVILION',title:'Your weekly goal',x:0,z:-12,width:5,depth:4,height:2.5,color:'#779f8d',active:percent>=100,value:`${percent}% of ${state.goal} hours`,description:`${formatDuration(Math.max(0,state.goal*3600-week.seconds))} to your weekly study goal. This pavilion shows your target, while the daily towers show the time you recorded.`,lines:[`${week.done} of ${week.tasks.length} priorities completed this week`,`${week.studyDays} study days this week`],href:'#plan',action:'Set your pace'});
   const model={week,date,seed,buildings,connections,mailNotice,upcoming,goal:state.goal,quote:dailyPrompt(now),projectsShown:projects.length,projectsTotal:allProjects.length,allProjects,projectPage:page,projectPages:Math.max(1,Math.ceil(allProjects.length/6))};

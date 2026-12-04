@@ -2450,3 +2450,22 @@ progress::-moz-progress-bar {
 .city-journey.is-overview #city-canvas:active {
   cursor: grabbing;
 }
+
+.connection-actions input[type="file"] {
+  max-width: 100%;
+  font: inherit;
+  color: var(--ink);
+}
+.connection-setup code {
+  overflow-wrap: anywhere;
+}
+.connection-setup form {
+  margin: 20px 0;
+}
+.connection-grid > .card {
+  min-width: 0;
+}
+.connection-actions input[type="file"] {
+  min-width: 0;
+  width: 100%;
+}
