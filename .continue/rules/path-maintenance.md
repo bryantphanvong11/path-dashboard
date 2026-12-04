@@ -26,7 +26,7 @@ Supabase handles GitHub sign-in and private progress storage.
 # Preserve the working application
 - Preserve the Cloudflare Worker name path-dashboard.
 - Preserve existing Supabase connection and login settings.
-- Preserve user progress, authentication, RLS, and invitation checks.
+- Preserve user progress, authentication, RLS account isolation. Public GitHub signup is authorized via 002_open_github_signup.sql.
 - Never rerun supabase/001_path.sql for an ordinary update.
 - Propose database changes as separate migrations.
 - Never expose credentials in responses or commits.

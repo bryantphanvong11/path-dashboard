@@ -19,3 +19,25 @@ await assert.rejects(()=>db.query('insert into public.path_progress(user_id,docu
 await assert.rejects(()=>db.exec("insert into path_private.allowed_github_accounts values ('999999','self')"));
 await db.exec('reset role; set role anon');await assert.rejects(()=>db.query('select * from public.path_progress'));
 }finally{await db.close()}});
+
+test('public signup migration admits new verified GitHub users and keeps existing progress private',async()=>{const db=new PGlite();try{
+ await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key, raw_user_meta_data jsonb); create table auth.identities(user_id uuid, provider text, provider_id text); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;`);
+ await db.exec(readFileSync(new URL('../supabase/001_path.sql',import.meta.url),'utf8'));
+ const otherProvider='44444444-4444-4444-8444-444444444444';
+ await db.query('insert into auth.users(id,raw_user_meta_data) values ($1,$4),($2,$4),($3,$4)',[owner,outsider,otherProvider,JSON.stringify({provider:'github',user_name:'bryantphanvong11'})]);
+ await db.query("insert into auth.identities values ($1,'github','204090390'),($2,'github','999999'),($3,'google','123456')",[owner,outsider,otherProvider]);
+ await db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[owner,JSON.stringify({version:1,private:'existing owner progress'})]);
+ const migration=readFileSync(new URL('../supabase/002_open_github_signup.sql',import.meta.url),'utf8');await db.exec(migration);await db.exec(migration);
+ const asUser=async id=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')};
+ await asUser(outsider);assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,true);
+ assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
+ await db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[outsider,JSON.stringify({version:1,private:'new user progress'})]);
+ assert.equal((await db.query("update public.path_progress set document='{}' where user_id=$1 returning user_id",[owner])).rows.length,0);
+ await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[owner,'{}']));
+ await assert.rejects(()=>db.exec('select * from auth.identities'));
+ await asUser(otherProvider);assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,false);assert.equal((await db.query('select * from public.path_progress')).rows.length,0);
+ await assert.rejects(()=>db.query('insert into public.path_progress(user_id,document) values ($1,$2::jsonb)',[otherProvider,'{}']));
+ await asUser(owner);assert.equal((await db.query('select document from public.path_progress')).rows[0].document.private,'existing owner progress');
+ await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub','',false)");await db.exec('set role authenticated');assert.equal((await db.query('select public.path_is_allowed() as allowed')).rows[0].allowed,false);
+ await db.exec('reset role; set role anon');await assert.rejects(()=>db.query('select public.path_is_allowed()'));await assert.rejects(()=>db.query('select * from public.path_progress'));
+}finally{await db.close()}});
