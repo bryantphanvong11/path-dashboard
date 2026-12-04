@@ -72,12 +72,14 @@ Suggested opening message:
   5333eb3fbfc1d15209ece1fef18a6666184051a2 (63 tests, CSS, build).
 - Google Calendar/Gmail are deferred until the owner creates the OAuth Web client.
   Apple import was confirmed working by Bryant. This does not verify all real-world exports.
-- Publishing is blocked here: Wrangler whoami reports unauthenticated. No existing-account
+- Publishing attempt (npm run deploy) built successfully but Wrangler refused publication because
+  this workspace has no Cloudflare API token/login. No production deployment occurred. No existing-account
   Cloudflare or Supabase administration connector is available. Never use a temporary Worker.
 - Public GitHub signup fix is merged from `github-public-signup`: new migration 002 replaces
   the invitation-only function with a provider-verified GitHub identity check. Existing RLS,
   progress documents, Supabase provider configuration and Worker identity remain intact.
 - Login copy no longer requests invitations; denied sessions can switch accounts without being stuck.
+- GitHub Actions run 47374542985 succeeded for signup commit e53b9111fa05fac99cf789ec445466926b8e667c.
 - 65 tests pass, including actual Postgres migration/idempotence, existing data retention,
   uninvited GitHub onboarding, non-GitHub/anonymous denial, cross-account read/write isolation,
   and new visitor initialization without owner's sample or legacy data. Build/CSS/diff pass.
