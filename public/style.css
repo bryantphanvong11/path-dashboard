@@ -2434,3 +2434,19 @@ progress::-moz-progress-bar {
 .journey-rail {
   z-index: 3;
 }
+
+/* Explore first; wheel and one-finger gestures still scroll the document. */
+.page-journey #city-canvas {
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.city-journey.is-overview .journey-card {
+  visibility: hidden;
+  pointer-events: none;
+}
+.city-journey.is-overview #city-canvas {
+  cursor: grab;
+}
+.city-journey.is-overview #city-canvas:active {
+  cursor: grabbing;
+}

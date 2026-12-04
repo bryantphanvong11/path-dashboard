@@ -28,3 +28,39 @@ test('both palettes maintain readable primary, secondary, and link text on glass
   for(const surface of ['glass','glass-strong','surface','field'])for(const text of ['ink','muted','accent']){const ratio=contrast(tokens[text],over(tokens[surface],tokens.bg));assert.ok(ratio>=4.5,`${selector} ${text} on ${surface}: ${ratio}`);}
  }
 });
+
+test('overview resumes at the spatially nearest chapter, including project islands',async()=>{
+ const {nearestJourneyChapter}=await import('../public/city-tour.mjs');
+ const chapters=model().chapters;
+ for(let i=0;i<chapters.length;i++)assert.equal(nearestJourneyChapter(chapters,[chapters[i].x,100,chapters[i].z]),i);
+ const shipped=chapters.findIndex(b=>b.id==='shipped-projects');
+ assert.equal(nearestJourneyChapter(chapters,[-50,0,27]),shipped);
+ assert.equal(nearestJourneyChapter([], [0,0,0]),0);
+});
+
+test('city stays wide until actual scrolling, resumes nearby, reverses and resets without remounting',async()=>{
+ const vm=await import('node:vm');
+ const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const fn=source.slice(source.indexOf('function bindPageJourney(scene){'),source.indexOf('\nfunction bindCity(){'));
+ let y=0,callback,overview=false,wide=0,poses=[],removed=[];
+ const events=new Map(),button={},caption={};
+ const chapters=Array.from({length:14},(_,i)=>({getBoundingClientRect:()=>({top:i*1000-y,height:1000}),classList:{toggle(){}}}));
+ const links=chapters.map((_,i)=>({dataset:{chapterJump:String(i)},setAttribute(){},removeAttribute(){}}));
+ const root={classList:{add(){overview=true},remove(){overview=false}},getBoundingClientRect:()=>({top:-y,bottom:14000-y})};
+ const context=vm.createContext({chapterProgress,currentCityModel:()=>({chapters:chapters.map((_,i)=>({id:'tower'+i,title:'Tower '+i}))}),citySelection:null,cityJourneyProgress:0,
+  $:s=>s==='#city-journey'?root:s==='#journey-overview'?button:caption,
+  document:{querySelectorAll:s=>s==='[data-chapter-index]'?chapters:links},
+  window:{get scrollY(){return y},innerHeight:1000,scrollTo:({top})=>{y=top},addEventListener:(name,fn)=>events.set(name,fn),removeEventListener:name=>removed.push(name)},
+  requestAnimationFrame:fn=>{callback=fn;return 1},cancelAnimationFrame(){},
+  scene:{showOverview(){wide++},nearestChapter:()=>10,setProgress:p=>poses.push(p)}
+ });
+ const cleanup=vm.runInContext(fn+';bindPageJourney(scene)',context);
+ assert.equal(overview,true);assert.equal(wide,1);assert.deepEqual(poses,[]);
+ events.get('resize')();callback();assert.deepEqual(poses,[]);
+ y=20;events.get('scroll')();callback();assert.equal(poses.at(-1),10);assert.equal(y,10000);assert.equal(overview,false);
+ y=10500;events.get('scroll')();callback();assert.equal(poses.at(-1),10.5);
+ y=10250;events.get('scroll')();callback();assert.equal(poses.at(-1),10.25);
+ button.onclick();assert.equal(overview,true);assert.equal(wide,2);
+ links[12].onclick({preventDefault(){}});assert.equal(overview,false);assert.equal(poses.at(-1),12);assert.equal(caption.textContent,'Tower 12');
+ cleanup();assert.deepEqual(removed,['scroll','resize']);assert.equal(button.onclick,null);
+});

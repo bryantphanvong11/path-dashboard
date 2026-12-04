@@ -1,6 +1,6 @@
 # Path Dashboard — project plan and handoff
 
-Last updated: November 28, 2026 (America/Los_Angeles).
+Last updated: December 4, 2026 (America/Los_Angeles).
 Owner: Bryant Phanvong · GitHub: bryantphanvong11.
 
 ## Start here in a new chat
@@ -15,6 +15,24 @@ Suggested opening message:
 > Continue my Path dashboard project at https://github.com/bryantphanvong11/path-dashboard.
 > Read PROJECT_PLAN.md and AGENTS.md first. Verify the current repository and deployment
 > state, then help me with the next unfinished task. Explain changes so I can learn.
+
+## Latest update — December 4, 2026
+
+- New work on `city-overview-scroll`: city opens zoomed out with centered full-city framing.
+- Drag to pan, right-drag to orbit, or select a tower; two-finger exploration is supported.
+  Wheel zoom is disabled and one-finger touch scroll stays native.
+- The first actual page scroll starts at the chapter nearest the explored camera target.
+  The document is aligned to that chapter so its stats match the camera; subsequent scrolling
+  follows the existing reversible chapter curve from there.
+- View whole city returns to the wide view without disposing/recreating the scene.
+  Chapter links still permit direct navigation, including after asynchronous data refreshes.
+- 54 tests passed, including nearest-project selection and the actual page binding's idle,
+  first-scroll, reverse-scroll, reset, direct-jump and cleanup behavior. Production build,
+  CSS formatting and diff checks passed. No browser/GPU or real-device QA this turn.
+- Source changes are saved on the feature branch for review; not merged/deployed/live-verified.
+  Earlier deployment evidence below remains historical; current production was not checked this turn.
+- Next: review this branch on Mac/iPhone, then merge/deploy when approved.
+- No database, authentication, dependencies or user progress changes.
 
 ## Current checkpoint
 

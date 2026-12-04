@@ -152,15 +152,23 @@ function bindCityControls(){
  const motion=$('#journey-motion');if(motion){motion.textContent=cityAnimate?'Pause scenery':'Animate scenery';motion.setAttribute('aria-pressed',String(cityAnimate));motion.onclick=()=>{cityAnimate=!cityAnimate;cityScene?.setMotion(cityAnimate);bindCityControls();};}
  document.querySelectorAll('[data-readme-load]').forEach(d=>d.ontoggle=()=>{if(d.open)void loadSelectedReadme(false,d.dataset.readmeLoad);});
  document.querySelectorAll('[data-readme-refresh]').forEach(b=>b.onclick=()=>void loadSelectedReadme(true,b.dataset.readmeRefresh));
- document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.onclick=e=>{e.preventDefault();const chapter=document.querySelector(`[data-chapter-index="${link.dataset.chapterJump}"]`);if(!chapter)return;const rect=chapter.getBoundingClientRect();window.scrollTo({top:window.scrollY+rect.top+rect.height/2-window.innerHeight/2,behavior:'instant'});});
 }
 function bindPageJourney(scene){
- let frame=0,active=-1;
- const chapters=[...document.querySelectorAll('[data-chapter-index]')];
- function measure(){frame=0;if(!chapters.length)return;const anchors=chapters.map(c=>{const r=c.getBoundingClientRect();return r.top+window.scrollY+r.height/2;});const progress=chapterProgress(anchors,window.scrollY+window.innerHeight/2);cityJourneyProgress=progress;scene.setProgress(progress);const index=Math.round(progress);if(index!==active){active=index;const b=currentCityModel().chapters[index];citySelection=b.id;const caption=$('#journey-current');if(caption)caption.textContent=b.title;chapters.forEach((c,i)=>c.classList.toggle('is-current',i===index));document.querySelectorAll('[data-chapter-jump]').forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');});}}
+ let frame=0,active=-1,overview=true,lastScroll=window.scrollY;
+ const root=$('#city-journey'),chapters=[...document.querySelectorAll('[data-chapter-index]')];
+ const anchors=()=>chapters.map(c=>{const r=c.getBoundingClientRect();return r.top+window.scrollY+r.height/2;});
+ function display(index){active=index;const b=currentCityModel().chapters[index];citySelection=b.id;$('#journey-current').textContent=b.title;chapters.forEach((c,i)=>c.classList.toggle('is-current',i===index));document.querySelectorAll('[data-chapter-jump]').forEach((link,i)=>{if(i===index)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current');});}
+ function start(index){overview=false;root.classList.remove('is-overview');const top=anchors()[index]-window.innerHeight/2;window.scrollTo({top,behavior:'instant'});lastScroll=window.scrollY;scene.setProgress(index);display(index);}
+ function measure(){frame=0;if(!chapters.length)return;const y=window.scrollY,changed=Math.abs(y-lastScroll)>1;lastScroll=y;
+  if(overview){const r=root.getBoundingClientRect();if(changed&&r.top<window.innerHeight/2&&r.bottom>window.innerHeight/2)start(scene.nearestChapter());return;}
+  const progress=chapterProgress(anchors(),y+window.innerHeight/2);cityJourneyProgress=progress;scene.setProgress(progress);const index=Math.round(progress);if(index!==active)display(index);
+ }
  function schedule(){if(!frame)frame=requestAnimationFrame(measure);}
- window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);measure();
- return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);};
+ function reset(){overview=true;active=-1;lastScroll=window.scrollY;root.classList.add('is-overview');scene.showOverview();$('#journey-current').textContent='Whole city';document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.removeAttribute('aria-current'));}
+ const button=$('#journey-overview');if(button)button.onclick=reset;
+ document.querySelectorAll('[data-chapter-jump]').forEach(link=>link.onclick=e=>{e.preventDefault();start(Number(link.dataset.chapterJump));});
+ reset();window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('resize',schedule);
+ return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);if(button)button.onclick=null;};
 }
 function bindCity(){
  bindCityControls();const canvas=$('#city-canvas');if(!canvas?.isConnected)return;const generation=cityGeneration;
